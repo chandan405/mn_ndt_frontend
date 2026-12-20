@@ -1,0 +1,22 @@
+<malla-hero
+  eyebrow="Sector Capabilities"
+  title="Industries We Serve"
+  subtitle="Delivering reliable NDT inspection, structural health diagnostics, consultancy, and training across critical Indian industrial sectors."
+  backgroundImageUrl="/images/1-IMG-1-.webp"
+/>
+
+<section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  @if (loading()) {
+    <malla-loading-indicator label="Loading industries..." />
+  } @else {
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      @for (ind of industries(); track ind._id) {
+        <malla-industry-card
+          [name]="ind.name"
+          [description]="ind.shortDescription"
+          [link]="'/industries/' + ind.slug"
+        />
+      }
+    </div>
+  }
+</section>

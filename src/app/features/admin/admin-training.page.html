@@ -1,0 +1,864 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-brand-navy">{{ title() }}</h1>
+      <p class="text-xs text-brand-slate">
+        Manage NDT training programs, schedules, and candidate applications
+      </p>
+    </div>
+    @if (tab() === 'courses' && authService.hasPermission('training.manage')) {
+      <button
+        type="button"
+        (click)="openAddCourseModal()"
+        class="rounded-md bg-brand-orange px-4 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover"
+      >
+        + Add Course
+      </button>
+    }
+    @if (tab() === 'batches' && authService.hasPermission('training.manage')) {
+      <button
+        type="button"
+        (click)="openAddBatchModal()"
+        class="rounded-md bg-brand-orange px-4 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover"
+      >
+        + Create Batch
+      </button>
+    }
+    @if (tab() === 'registrations' && authService.hasPermission('training.manage')) {
+      <button
+        type="button"
+        (click)="openAddRegistrationModal()"
+        class="rounded-md bg-brand-orange px-4 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover"
+      >
+        + Add Registration
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <malla-loading-indicator label="Loading training data..." />
+  } @else {
+    @if (tab() === 'courses') {
+      <malla-data-table
+        [columns]="[
+          { key: 'code', label: 'Code' },
+          { key: 'title', label: 'Course Title' },
+          { key: 'level', label: 'Level' },
+          { key: 'duration', label: 'Duration' },
+          { key: 'pub', label: 'Status' },
+          { key: 'actions', label: 'Actions' }
+        ]"
+        [empty]="courses().length === 0"
+      >
+        @for (c of courses(); track c._id) {
+          <tr>
+            <td class="px-4 py-3 font-bold text-brand-navy">{{ c.code }}</td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-brand-charcoal">{{ c.title }}</div>
+              <div class="text-[11px] text-brand-slate">{{ c.authorizationBasis }}</div>
+            </td>
+            <td class="px-4 py-3 text-xs">{{ c.level }}</td>
+            <td class="px-4 py-3 text-xs">{{ c.durationDays }} Days</td>
+            <td class="px-4 py-3">
+              <span
+                class="rounded px-2 py-0.5 text-[11px] font-semibold"
+                [class.bg-emerald-100]="c.isPublished !== false"
+                [class.text-emerald-800]="c.isPublished !== false"
+                [class.bg-slate-200]="c.isPublished === false"
+                [class.text-slate-700]="c.isPublished === false"
+              >
+                {{ c.isPublished !== false ? 'Published' : 'Draft' }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              @if (authService.hasPermission('training.manage')) {
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="openEditCourseModal(c)"
+                    class="rounded border border-brand-border bg-brand-surface px-2.5 py-1 text-xs font-semibold text-brand-navy hover:bg-brand-navy hover:text-white"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    (click)="deletingCourse.set(c)"
+                    class="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+                  >
+                    Delete
+                  </button>
+                </div>
+              } @else {
+                <span class="text-[11px] text-brand-slate">Read only</span>
+              }
+            </td>
+          </tr>
+        }
+      </malla-data-table>
+    }
+
+    @if (tab() === 'batches') {
+      <malla-data-table
+        [columns]="[
+          { key: 'code', label: 'Batch Code' },
+          { key: 'course', label: 'Course' },
+          { key: 'location', label: 'Location & Mode' },
+          { key: 'dates', label: 'Dates' },
+          { key: 'seats', label: 'Enrollment' },
+          { key: 'status', label: 'Status' },
+          { key: 'actions', label: 'Actions' }
+        ]"
+        [empty]="batches().length === 0"
+      >
+        @for (b of batches(); track b._id) {
+          <tr>
+            <td class="px-4 py-3 font-bold text-brand-navy">{{ b.batchCode }}</td>
+            <td class="px-4 py-3 text-xs font-medium text-brand-charcoal">
+              {{ courseLabel(b.courseId) }}
+            </td>
+            <td class="px-4 py-3 text-xs">
+              <div>{{ b.locationName }}</div>
+              <div class="text-[11px] text-brand-slate">{{ b.mode }}</div>
+            </td>
+            <td class="px-4 py-3 text-xs">
+              {{ b.startDate | date: 'mediumDate' }} – {{ b.endDate | date: 'mediumDate' }}
+            </td>
+            <td class="px-4 py-3 text-xs">{{ b.enrolledCount }} / {{ b.capacity }}</td>
+            <td class="px-4 py-3 text-xs font-semibold text-brand-navy">{{ b.status }}</td>
+            <td class="px-4 py-3">
+              @if (authService.hasPermission('training.manage')) {
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="openEditBatchModal(b)"
+                    class="rounded border border-brand-border bg-brand-surface px-2.5 py-1 text-xs font-semibold text-brand-navy hover:bg-brand-navy hover:text-white"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    (click)="deletingBatch.set(b)"
+                    class="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+                  >
+                    Delete
+                  </button>
+                </div>
+              } @else {
+                <span class="text-[11px] text-brand-slate">Read only</span>
+              }
+            </td>
+          </tr>
+        }
+      </malla-data-table>
+    }
+
+    @if (tab() === 'registrations') {
+      <malla-data-table
+        [columns]="[
+          { key: 'regNo', label: 'Registration #' },
+          { key: 'candidate', label: 'Candidate' },
+          { key: 'batch', label: 'Course & Batch' },
+          { key: 'qual', label: 'Qualification' },
+          { key: 'status', label: 'Status' },
+          { key: 'action', label: 'Actions' }
+        ]"
+        [empty]="registrations().length === 0"
+      >
+        @for (reg of registrations(); track reg._id) {
+          <tr>
+            <td class="px-4 py-3 font-bold text-brand-navy">{{ reg.registrationNumber }}</td>
+            <td class="px-4 py-3">
+              <p class="font-semibold text-brand-charcoal">{{ reg.candidateName }}</p>
+              <p class="text-xs text-brand-slate">{{ reg.email }} • {{ reg.phone }}</p>
+            </td>
+            <td class="px-4 py-3 text-xs">
+              <div class="font-medium text-brand-navy">{{ courseLabel(reg.courseId) }}</div>
+              <div class="text-[11px] text-brand-slate">{{ batchLabel(reg.batchId) }}</div>
+            </td>
+            <td class="px-4 py-3 text-xs">{{ reg.highestQualification }}</td>
+            <td class="px-4 py-3">
+              <span class="rounded bg-brand-navy/10 px-2 py-0.5 text-xs font-semibold text-brand-navy">
+                {{ reg.status }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              @if (authService.hasAnyPermission(['training.review', 'training.manage'])) {
+                <div class="flex flex-wrap gap-1.5">
+                  @if (reg.status !== 'CONFIRMED' && authService.hasPermission('training.review')) {
+                    <button
+                      type="button"
+                      (click)="review(reg._id, 'CONFIRMED')"
+                      class="rounded bg-emerald-600 px-2 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      Confirm
+                    </button>
+                  }
+                  @if (reg.status !== 'REJECTED' && authService.hasPermission('training.review')) {
+                    <button
+                      type="button"
+                      (click)="review(reg._id, 'REJECTED')"
+                      class="rounded bg-amber-600 px-2 py-1 text-xs font-semibold text-white hover:bg-amber-700"
+                    >
+                      Reject
+                    </button>
+                  }
+                  @if (authService.hasPermission('training.manage')) {
+                    <button
+                      type="button"
+                      (click)="openEditRegistrationModal(reg)"
+                      class="rounded border border-brand-border bg-brand-surface px-2 py-1 text-xs font-semibold text-brand-navy hover:bg-brand-navy hover:text-white"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      (click)="deletingReg.set(reg)"
+                      class="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+                    >
+                      Delete
+                    </button>
+                  }
+                </div>
+              } @else {
+                <span class="text-[11px] text-brand-slate">Read only</span>
+              }
+            </td>
+          </tr>
+        }
+      </malla-data-table>
+    }
+  }
+
+  <!-- Add / Edit Training Course Modal -->
+  <malla-modal
+    [open]="courseModalOpen()"
+    [title]="editingCourseId() ? 'Edit Training Course' : 'Add Training Course'"
+    (closed)="closeCourseModal()"
+  >
+    <form (ngSubmit)="saveCourse()" class="space-y-3 text-xs" novalidate>
+      @if (courseFormError()) {
+        <div
+          class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          role="alert"
+        >
+          {{ courseFormError() }}
+        </div>
+      }
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Course Code *</label>
+          <input
+            name="code"
+            [(ngModel)]="courseForm.code"
+            placeholder="UT-L2"
+            class="w-full rounded border px-3 py-2 text-sm uppercase"
+            [class.border-red-500]="courseSubmitted() && getCourseFieldErrors()['code']"
+            [class.border-brand-border]="!(courseSubmitted() && getCourseFieldErrors()['code'])"
+          />
+          @if (courseSubmitted() && getCourseFieldErrors()['code']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getCourseFieldErrors()['code'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Method *</label>
+          <input
+            name="methodCode"
+            [(ngModel)]="courseForm.methodCode"
+            placeholder="UT"
+            class="w-full rounded border px-3 py-2 text-sm uppercase"
+            [class.border-red-500]="courseSubmitted() && getCourseFieldErrors()['methodCode']"
+            [class.border-brand-border]="
+              !(courseSubmitted() && getCourseFieldErrors()['methodCode'])
+            "
+          />
+          @if (courseSubmitted() && getCourseFieldErrors()['methodCode']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getCourseFieldErrors()['methodCode'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Level *</label>
+          <input
+            name="level"
+            [(ngModel)]="courseForm.level"
+            placeholder="Level II"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="courseSubmitted() && getCourseFieldErrors()['level']"
+            [class.border-brand-border]="!(courseSubmitted() && getCourseFieldErrors()['level'])"
+          />
+          @if (courseSubmitted() && getCourseFieldErrors()['level']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getCourseFieldErrors()['level'] }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Course Title *</label>
+        <input
+          name="title"
+          [(ngModel)]="courseForm.title"
+          placeholder="Ultrasonic Testing (UT) Level II"
+          class="w-full rounded border px-3 py-2 text-sm"
+          [class.border-red-500]="courseSubmitted() && getCourseFieldErrors()['title']"
+          [class.border-brand-border]="!(courseSubmitted() && getCourseFieldErrors()['title'])"
+        />
+        @if (courseSubmitted() && getCourseFieldErrors()['title']) {
+          <p class="mt-1 text-[11px] font-medium text-red-600">
+            {{ getCourseFieldErrors()['title'] }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Authorization Basis *</label>
+        <input
+          name="authorizationBasis"
+          [(ngModel)]="courseForm.authorizationBasis"
+          class="w-full rounded border px-3 py-2 text-sm"
+          [class.border-red-500]="courseSubmitted() && getCourseFieldErrors()['authorizationBasis']"
+          [class.border-brand-border]="
+            !(courseSubmitted() && getCourseFieldErrors()['authorizationBasis'])
+          "
+        />
+        @if (courseSubmitted() && getCourseFieldErrors()['authorizationBasis']) {
+          <p class="mt-1 text-[11px] font-medium text-red-600">
+            {{ getCourseFieldErrors()['authorizationBasis'] }}
+          </p>
+        }
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-4">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Days *</label>
+          <input
+            name="durationDays"
+            type="number"
+            min="1"
+            [(ngModel)]="courseForm.durationDays"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="courseSubmitted() && getCourseFieldErrors()['durationDays']"
+            [class.border-brand-border]="
+              !(courseSubmitted() && getCourseFieldErrors()['durationDays'])
+            "
+          />
+          @if (courseSubmitted() && getCourseFieldErrors()['durationDays']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getCourseFieldErrors()['durationDays'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Theory Hrs</label>
+          <input
+            name="theoryHours"
+            type="number"
+            min="0"
+            [(ngModel)]="courseForm.theoryHours"
+            class="w-full rounded border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Practical Hrs</label>
+          <input
+            name="practicalHours"
+            type="number"
+            min="0"
+            [(ngModel)]="courseForm.practicalHours"
+            class="w-full rounded border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Fee (INR)</label>
+          <input
+            name="feeInr"
+            type="number"
+            min="0"
+            [(ngModel)]="courseForm.feeInr"
+            class="w-full rounded border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Course Summary *</label>
+        <textarea
+          name="summary"
+          rows="2"
+          [(ngModel)]="courseForm.summary"
+          class="w-full rounded border px-3 py-2 text-sm"
+          [class.border-red-500]="courseSubmitted() && getCourseFieldErrors()['summary']"
+          [class.border-brand-border]="!(courseSubmitted() && getCourseFieldErrors()['summary'])"
+        ></textarea>
+        @if (courseSubmitted() && getCourseFieldErrors()['summary']) {
+          <p class="mt-1 text-[11px] font-medium text-red-600">
+            {{ getCourseFieldErrors()['summary'] }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">
+          Eligibility Criteria (comma separated)
+        </label>
+        <input
+          name="eligibilityText"
+          [(ngModel)]="courseForm.eligibilityText"
+          placeholder="Diploma/B.Tech Engineering, 10+2 Science..."
+          class="w-full rounded border border-brand-border px-3 py-2 text-sm"
+        />
+      </div>
+
+      <label class="flex items-center gap-2 font-semibold text-brand-navy">
+        <input name="coursePublished" type="checkbox" [(ngModel)]="courseForm.isPublished" />
+        Published on Public Website
+      </label>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          (click)="closeCourseModal()"
+          class="rounded border border-brand-border px-4 py-2 text-xs font-semibold text-brand-charcoal hover:bg-brand-surface"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="courseSaving()"
+          class="rounded bg-brand-orange px-5 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover disabled:opacity-50"
+        >
+          {{ courseSaving() ? 'Saving...' : editingCourseId() ? 'Save Course' : 'Create Course' }}
+        </button>
+      </div>
+    </form>
+  </malla-modal>
+
+  <!-- Add / Edit Training Batch Modal -->
+  <malla-modal
+    [open]="batchModalOpen()"
+    [title]="editingBatchId() ? 'Edit Training Batch' : 'Create Training Batch'"
+    (closed)="closeBatchModal()"
+  >
+    <form (ngSubmit)="saveBatch()" class="space-y-3 text-xs" novalidate>
+      @if (batchFormError()) {
+        <div
+          class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          role="alert"
+        >
+          {{ batchFormError() }}
+        </div>
+      }
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Course *</label>
+        <select
+          name="batchCourseId"
+          [(ngModel)]="batchForm.courseId"
+          class="w-full rounded border bg-white px-3 py-2 text-sm"
+          [class.border-red-500]="batchSubmitted() && getBatchFieldErrors()['courseId']"
+          [class.border-brand-border]="!(batchSubmitted() && getBatchFieldErrors()['courseId'])"
+        >
+          @for (c of courses(); track c._id) {
+            <option [value]="c._id">{{ c.code }} — {{ c.title }}</option>
+          }
+        </select>
+        @if (batchSubmitted() && getBatchFieldErrors()['courseId']) {
+          <p class="mt-1 text-[11px] font-medium text-red-600">
+            {{ getBatchFieldErrors()['courseId'] }}
+          </p>
+        }
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Batch Code *</label>
+          <input
+            name="batchCode"
+            [(ngModel)]="batchForm.batchCode"
+            placeholder="UT-L2-2026-B2"
+            class="w-full rounded border px-3 py-2 text-sm uppercase"
+            [class.border-red-500]="batchSubmitted() && getBatchFieldErrors()['batchCode']"
+            [class.border-brand-border]="!(batchSubmitted() && getBatchFieldErrors()['batchCode'])"
+          />
+          @if (batchSubmitted() && getBatchFieldErrors()['batchCode']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getBatchFieldErrors()['batchCode'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Mode</label>
+          <select
+            name="batchMode"
+            [(ngModel)]="batchForm.mode"
+            class="w-full rounded border border-brand-border bg-white px-3 py-2 text-sm"
+          >
+            <option value="CLASSROOM">CLASSROOM</option>
+            <option value="PRACTICAL_LAB">PRACTICAL_LAB</option>
+            <option value="HYBRID">HYBRID</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Location *</label>
+        <input
+          name="locationName"
+          [(ngModel)]="batchForm.locationName"
+          class="w-full rounded border px-3 py-2 text-sm"
+          [class.border-red-500]="batchSubmitted() && getBatchFieldErrors()['locationName']"
+          [class.border-brand-border]="
+            !(batchSubmitted() && getBatchFieldErrors()['locationName'])
+          "
+        />
+        @if (batchSubmitted() && getBatchFieldErrors()['locationName']) {
+          <p class="mt-1 text-[11px] font-medium text-red-600">
+            {{ getBatchFieldErrors()['locationName'] }}
+          </p>
+        }
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Start Date *</label>
+          <input
+            name="startDate"
+            type="date"
+            [(ngModel)]="batchForm.startDate"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="batchSubmitted() && getBatchFieldErrors()['startDate']"
+            [class.border-brand-border]="!(batchSubmitted() && getBatchFieldErrors()['startDate'])"
+          />
+          @if (batchSubmitted() && getBatchFieldErrors()['startDate']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getBatchFieldErrors()['startDate'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">End Date *</label>
+          <input
+            name="endDate"
+            type="date"
+            [(ngModel)]="batchForm.endDate"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="batchSubmitted() && getBatchFieldErrors()['endDate']"
+            [class.border-brand-border]="!(batchSubmitted() && getBatchFieldErrors()['endDate'])"
+          />
+          @if (batchSubmitted() && getBatchFieldErrors()['endDate']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getBatchFieldErrors()['endDate'] }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Capacity *</label>
+          <input
+            name="capacity"
+            type="number"
+            min="1"
+            [(ngModel)]="batchForm.capacity"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="batchSubmitted() && getBatchFieldErrors()['capacity']"
+            [class.border-brand-border]="!(batchSubmitted() && getBatchFieldErrors()['capacity'])"
+          />
+          @if (batchSubmitted() && getBatchFieldErrors()['capacity']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getBatchFieldErrors()['capacity'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Status</label>
+          <select
+            name="batchStatus"
+            [(ngModel)]="batchForm.status"
+            class="w-full rounded border border-brand-border bg-white px-3 py-2 text-sm"
+          >
+            <option value="UPCOMING">UPCOMING</option>
+            <option value="OPEN">OPEN</option>
+            <option value="FULL">FULL</option>
+            <option value="IN_PROGRESS">IN_PROGRESS</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 font-semibold text-brand-navy">
+        <input name="batchPublished" type="checkbox" [(ngModel)]="batchForm.isPublished" />
+        Published on Public Website
+      </label>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          (click)="closeBatchModal()"
+          class="rounded border border-brand-border px-4 py-2 text-xs font-semibold text-brand-charcoal hover:bg-brand-surface"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="batchSaving()"
+          class="rounded bg-brand-orange px-5 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover disabled:opacity-50"
+        >
+          {{ batchSaving() ? 'Saving...' : editingBatchId() ? 'Save Batch' : 'Create Batch' }}
+        </button>
+      </div>
+    </form>
+  </malla-modal>
+
+  <!-- Add / Edit Candidate Registration Modal -->
+  <malla-modal
+    [open]="regModalOpen()"
+    [title]="editingRegId() ? 'Edit Training Registration' : 'Add Candidate Registration'"
+    (closed)="closeRegModal()"
+  >
+    <form (ngSubmit)="saveRegistration()" class="space-y-3 text-xs" novalidate>
+      @if (regFormError()) {
+        <div
+          class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          role="alert"
+        >
+          {{ regFormError() }}
+        </div>
+      }
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Course *</label>
+          <select
+            name="regCourseId"
+            [ngModel]="regForm.courseId"
+            (ngModelChange)="onRegCourseChange($event)"
+            class="w-full rounded border bg-white px-3 py-2 text-sm"
+            [class.border-red-500]="regSubmitted() && getRegFieldErrors()['courseId']"
+            [class.border-brand-border]="!(regSubmitted() && getRegFieldErrors()['courseId'])"
+          >
+            @for (c of courses(); track c._id) {
+              <option [value]="c._id">{{ c.code }} — {{ c.title }}</option>
+            }
+          </select>
+          @if (regSubmitted() && getRegFieldErrors()['courseId']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getRegFieldErrors()['courseId'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Batch *</label>
+          <select
+            name="regBatchId"
+            [(ngModel)]="regForm.batchId"
+            class="w-full rounded border bg-white px-3 py-2 text-sm"
+            [class.border-red-500]="regSubmitted() && getRegFieldErrors()['batchId']"
+            [class.border-brand-border]="!(regSubmitted() && getRegFieldErrors()['batchId'])"
+          >
+            @for (b of batchesForSelectedCourse(); track b._id) {
+              <option [value]="b._id">{{ b.batchCode }} ({{ b.locationName }})</option>
+            }
+          </select>
+          @if (regSubmitted() && getRegFieldErrors()['batchId']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getRegFieldErrors()['batchId'] }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Candidate Name *</label>
+        <input
+          name="candidateName"
+          [(ngModel)]="regForm.candidateName"
+          placeholder="Full Candidate Name"
+          class="w-full rounded border px-3 py-2 text-sm"
+          [class.border-red-500]="regSubmitted() && getRegFieldErrors()['candidateName']"
+          [class.border-brand-border]="!(regSubmitted() && getRegFieldErrors()['candidateName'])"
+        />
+        @if (regSubmitted() && getRegFieldErrors()['candidateName']) {
+          <p class="mt-1 text-[11px] font-medium text-red-600">
+            {{ getRegFieldErrors()['candidateName'] }}
+          </p>
+        }
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Email *</label>
+          <input
+            name="regEmail"
+            type="email"
+            [(ngModel)]="regForm.email"
+            placeholder="candidate@example.com"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="regSubmitted() && getRegFieldErrors()['email']"
+            [class.border-brand-border]="!(regSubmitted() && getRegFieldErrors()['email'])"
+          />
+          @if (regSubmitted() && getRegFieldErrors()['email']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getRegFieldErrors()['email'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Phone *</label>
+          <input
+            name="regPhone"
+            [(ngModel)]="regForm.phone"
+            placeholder="+91 98765 43210"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="regSubmitted() && getRegFieldErrors()['phone']"
+            [class.border-brand-border]="!(regSubmitted() && getRegFieldErrors()['phone'])"
+          />
+          @if (regSubmitted() && getRegFieldErrors()['phone']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getRegFieldErrors()['phone'] }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Highest Qualification *</label>
+          <input
+            name="highestQualification"
+            [(ngModel)]="regForm.highestQualification"
+            placeholder="e.g. B.Tech Mechanical"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="regSubmitted() && getRegFieldErrors()['highestQualification']"
+            [class.border-brand-border]="
+              !(regSubmitted() && getRegFieldErrors()['highestQualification'])
+            "
+          />
+          @if (regSubmitted() && getRegFieldErrors()['highestQualification']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getRegFieldErrors()['highestQualification'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">NDT Experience (Years)</label>
+          <input
+            name="ndtExperienceYears"
+            type="number"
+            min="0"
+            [(ngModel)]="regForm.ndtExperienceYears"
+            class="w-full rounded border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Company / Organization</label>
+          <input
+            name="companyOrOrganization"
+            [(ngModel)]="regForm.companyOrOrganization"
+            class="w-full rounded border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Status</label>
+          <select
+            name="regStatus"
+            [(ngModel)]="regForm.status"
+            class="w-full rounded border border-brand-border bg-white px-3 py-2 text-sm"
+          >
+            <option value="SUBMITTED">SUBMITTED</option>
+            <option value="UNDER_REVIEW">UNDER_REVIEW</option>
+            <option value="APPROVED">APPROVED</option>
+            <option value="CONFIRMED">CONFIRMED</option>
+            <option value="REJECTED">REJECTED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Review Notes</label>
+        <textarea
+          name="reviewNotes"
+          rows="2"
+          [(ngModel)]="regForm.reviewNotes"
+          placeholder="Administrative review comments..."
+          class="w-full rounded border border-brand-border px-3 py-2 text-sm"
+        ></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          (click)="closeRegModal()"
+          class="rounded border border-brand-border px-4 py-2 text-xs font-semibold text-brand-charcoal hover:bg-brand-surface"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="regSaving()"
+          class="rounded bg-brand-orange px-5 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover disabled:opacity-50"
+        >
+          {{
+            regSaving()
+              ? 'Saving...'
+              : editingRegId()
+                ? 'Save Registration'
+                : 'Create Registration'
+          }}
+        </button>
+      </div>
+    </form>
+  </malla-modal>
+
+  <malla-confirmation-dialog
+    [open]="!!deletingCourse()"
+    title="Delete Training Course"
+    [message]="
+      'Are you sure you want to delete course ' +
+      (deletingCourse()?.code ?? '') +
+      ' — ' +
+      (deletingCourse()?.title ?? '') +
+      '?'
+    "
+    confirmLabel="Delete Course"
+    (confirmed)="executeDeleteCourse()"
+    (cancelled)="deletingCourse.set(null)"
+  />
+
+  <malla-confirmation-dialog
+    [open]="!!deletingBatch()"
+    title="Delete Training Batch"
+    [message]="
+      'Are you sure you want to delete batch ' + (deletingBatch()?.batchCode ?? '') + '?'
+    "
+    confirmLabel="Delete Batch"
+    (confirmed)="executeDeleteBatch()"
+    (cancelled)="deletingBatch.set(null)"
+  />
+
+  <malla-confirmation-dialog
+    [open]="!!deletingReg()"
+    title="Delete Training Registration"
+    [message]="
+      'Are you sure you want to delete registration ' +
+      (deletingReg()?.registrationNumber ?? '') +
+      ' (' +
+      (deletingReg()?.candidateName ?? '') +
+      ')?'
+    "
+    confirmLabel="Delete Registration"
+    (confirmed)="executeDeleteRegistration()"
+    (cancelled)="deletingReg.set(null)"
+  />
+</div>

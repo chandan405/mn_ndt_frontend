@@ -1,0 +1,156 @@
+<malla-hero
+  eyebrow="About Malla NDT Pvt. Ltd."
+  [title]="heroTitle()"
+  subtitle="Delivering reliable non-destructive testing, engineering consultancy, third-party inspection, and technical training across India since 2021."
+  [backgroundImageUrl]="heroBackgroundImage()"
+/>
+
+<!-- Sub-navigation -->
+<div class="border-b border-brand-border bg-brand-surface">
+  <div class="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 py-3 sm:px-6 lg:px-8">
+    @for (tab of tabs; track tab.key) {
+      <a
+        [routerLink]="['/about', tab.key]"
+        class="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+        [class.bg-brand-navy]="section() === tab.key"
+        [class.text-white]="section() === tab.key"
+        [class.text-brand-navy]="section() !== tab.key"
+        [class.hover:bg-white]="section() !== tab.key"
+      >
+        {{ tab.label }}
+      </a>
+    }
+  </div>
+</div>
+
+<div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  @if (loading()) {
+    <malla-loading-indicator label="Loading company information..." />
+  } @else {
+    @switch (section()) {
+      @case ('company-profile') {
+        <div class="grid gap-10 lg:grid-cols-3">
+          <div class="lg:col-span-2 space-y-6">
+            <h2 class="font-display text-2xl font-bold text-brand-navy">Company Introduction</h2>
+            <p class="text-base leading-relaxed text-brand-charcoal">
+              {{ profile()?.aboutSummary }}
+            </p>
+            <div class="rounded-lg border border-brand-border bg-brand-surface p-6">
+              <h3 class="font-display text-lg font-bold text-brand-navy">Why Choose Us</h3>
+              <ul class="mt-4 grid gap-2.5 sm:grid-cols-2">
+                @for (item of profile()?.whyChooseUs ?? []; track item) {
+                  <li class="flex items-start gap-2 text-sm text-brand-charcoal">
+                    <span class="font-bold text-brand-orange">✓</span>
+                    <span>{{ item }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+          <aside class="space-y-4">
+            <div class="rounded-lg border border-brand-border bg-white p-6">
+              <h3 class="font-display text-base font-bold text-brand-navy">Office Locations</h3>
+              @for (loc of profile()?.locations ?? []; track loc._id) {
+                <div class="mt-4 border-t border-brand-border pt-3 text-sm">
+                  <p class="font-semibold text-brand-navy">{{ loc.name }}</p>
+                  <p class="text-brand-slate">
+                    {{ loc.addressLine1 }}{{ loc.addressLine2 ? ', ' + loc.addressLine2 : '' }},
+                    {{ loc.city }}, {{ loc.state }} – {{ loc.postalCode }}
+                  </p>
+                </div>
+              }
+            </div>
+          </aside>
+        </div>
+      }
+
+      @case ('vision-mission') {
+        <div class="grid gap-8 md:grid-cols-2">
+          <div class="rounded-lg border border-brand-border bg-brand-navy p-8 text-white">
+            <p class="text-xs font-bold tracking-widest text-brand-orange uppercase">Vision</p>
+            <p class="mt-3 font-display text-xl leading-relaxed font-semibold">
+              “{{ profile()?.vision }}”
+            </p>
+          </div>
+          <div class="rounded-lg border border-brand-border bg-white p-8">
+            <p class="text-xs font-bold tracking-widest text-brand-orange uppercase">Mission</p>
+            <ul class="mt-4 space-y-3">
+              @for (m of profile()?.mission ?? []; track m) {
+                <li class="flex items-start gap-2.5 text-sm text-brand-charcoal">
+                  <span class="font-bold text-brand-orange">•</span>
+                  <span>{{ m }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+
+      @case ('leadership') {
+        <div>
+          <h2 class="font-display text-2xl font-bold text-brand-navy">Company Leadership</h2>
+          <div class="mt-6 grid gap-6 md:grid-cols-3">
+            @for (member of team(); track member._id) {
+              <malla-team-card [member]="member" />
+            }
+          </div>
+        </div>
+      }
+
+      @case ('our-team') {
+        <div class="space-y-8">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-brand-navy">
+              Organization &amp; Inspection Team
+            </h2>
+            <p class="mt-2 text-sm text-brand-slate">
+              Structure: Director → Operations Director → Technical Head → NDT Engineers → NDT
+              Technicians → Inspection Team.
+            </p>
+          </div>
+          <div class="grid gap-6 md:grid-cols-3">
+            @for (member of team(); track member._id) {
+              <malla-team-card [member]="member" />
+            }
+          </div>
+        </div>
+      }
+
+      @case ('quality-policy') {
+        <div class="max-w-3xl rounded-lg border border-brand-border bg-white p-8">
+          <h2 class="font-display text-2xl font-bold text-brand-navy">Our Quality Policy</h2>
+          <p class="mt-2 text-sm text-brand-slate">
+            Malla NDT Pvt. Ltd. is committed to delivering accurate, traceable, and dependable
+            inspection results across every project.
+          </p>
+          <ul class="mt-6 space-y-3">
+            @for (item of profile()?.qualityPolicy ?? []; track item) {
+              <li class="flex items-center gap-3 rounded bg-brand-surface px-4 py-3 text-sm font-medium text-brand-charcoal">
+                <span class="font-bold text-brand-orange">✓</span>
+                <span>{{ item }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @case ('safety-commitment') {
+        <div class="max-w-3xl rounded-lg border border-brand-border bg-white p-8">
+          <h2 class="font-display text-2xl font-bold text-brand-navy">Safety Commitment</h2>
+          <p class="mt-2 text-sm text-brand-slate">
+            Industrial safety compliance and ethical engineering execution govern all field and
+            training operations.
+          </p>
+          <ul class="mt-6 space-y-3">
+            @for (item of profile()?.safetyCommitment ?? []; track item) {
+              <li class="flex items-center gap-3 rounded bg-brand-surface px-4 py-3 text-sm font-medium text-brand-charcoal">
+                <span class="font-bold text-brand-orange">✓</span>
+                <span>{{ item }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    }
+  }
+</div>

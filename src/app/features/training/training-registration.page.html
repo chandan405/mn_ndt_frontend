@@ -1,0 +1,188 @@
+<malla-hero
+  eyebrow="Candidate Enrollment"
+  title="NDT Training Registration"
+  subtitle="Complete candidate registration and upload supporting qualification/ID documents for administrative review."
+  backgroundImageUrl="/images/image-869.jpg"
+/>
+
+<section class="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+  @if (registrationNumber()) {
+    <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-8">
+      <p class="text-xs font-bold tracking-wider text-emerald-700 uppercase">
+        Registration Submitted
+      </p>
+      <h2 class="mt-1 font-display text-2xl font-bold text-brand-navy">
+        Registration Number: {{ registrationNumber() }}
+      </h2>
+      <p class="mt-3 text-sm text-brand-charcoal">
+        Your application has been queued for administrative review. Once verified, you will
+        receive confirmation via email. Please note that course registration does not
+        automatically guarantee certification; qualification depends on passing required theory
+        and practical examinations.
+      </p>
+    </div>
+  } @else {
+    <form
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+      class="space-y-6 rounded-lg border border-brand-border bg-white p-6 sm:p-8"
+      novalidate
+    >
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="trn-course" class="block text-xs font-semibold text-brand-navy uppercase">
+            Select Course *
+          </label>
+          <select
+            id="trn-course"
+            formControlName="courseId"
+            (change)="onCourseChange()"
+            class="mt-1 w-full rounded-md border border-brand-border bg-white px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+          >
+            <option value="">Choose a course</option>
+            @for (c of courses(); track c._id) {
+              <option [value]="c._id">{{ c.code }} — {{ c.title }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="trn-batch" class="block text-xs font-semibold text-brand-navy uppercase">
+            Select Batch *
+          </label>
+          <select
+            id="trn-batch"
+            formControlName="batchId"
+            class="mt-1 w-full rounded-md border border-brand-border bg-white px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+          >
+            <option value="">Choose an open batch</option>
+            @for (b of filteredBatches(); track b._id) {
+              <option [value]="b._id">
+                {{ b.batchCode }} ({{ b.startDate | date: 'mediumDate' }} • {{ b.locationName }})
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="trn-name" class="block text-xs font-semibold text-brand-navy uppercase">
+            Candidate Full Name *
+          </label>
+          <input
+            id="trn-name"
+            type="text"
+            formControlName="candidateName"
+            class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label for="trn-email" class="block text-xs font-semibold text-brand-navy uppercase">
+            Email Address *
+          </label>
+          <input
+            id="trn-email"
+            type="email"
+            formControlName="email"
+            class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="trn-phone" class="block text-xs font-semibold text-brand-navy uppercase">
+            Phone Number *
+          </label>
+          <input
+            id="trn-phone"
+            type="tel"
+            formControlName="phone"
+            class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label for="trn-qual" class="block text-xs font-semibold text-brand-navy uppercase">
+            Highest Qualification *
+          </label>
+          <input
+            id="trn-qual"
+            type="text"
+            formControlName="highestQualification"
+            placeholder="e.g. B.Tech Mechanical / Diploma"
+            class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="trn-org" class="block text-xs font-semibold text-brand-navy uppercase">
+            Company / Organization
+          </label>
+          <input
+            id="trn-org"
+            type="text"
+            formControlName="companyOrOrganization"
+            class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label for="trn-exp" class="block text-xs font-semibold text-brand-navy uppercase">
+            NDT Experience (Years)
+          </label>
+          <input
+            id="trn-exp"
+            type="number"
+            min="0"
+            formControlName="ndtExperienceYears"
+            class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
+
+      <div class="rounded-md border border-dashed border-brand-border bg-brand-surface p-4">
+        <label for="trn-doc" class="block text-xs font-semibold text-brand-navy uppercase">
+          Upload Qualification / ID Document (PDF, JPG, PNG, max 10MB)
+        </label>
+        <input
+          id="trn-doc"
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+          (change)="onFileSelected($event)"
+          class="mt-2 block w-full text-xs text-brand-slate"
+        />
+        @if (uploadedDocs().length > 0) {
+          <ul class="mt-2 space-y-1 text-xs text-emerald-700">
+            @for (doc of uploadedDocs(); track doc.mediaAssetId) {
+              <li>✓ Attached: {{ doc.originalFileName }}</li>
+            }
+          </ul>
+        }
+      </div>
+
+      <label class="flex items-start gap-2.5 text-xs text-brand-charcoal">
+        <input type="checkbox" formControlName="disclaimerAccepted" class="mt-0.5" />
+        <span>
+          I confirm that the provided details are accurate and understand that course
+          registration does not automatically guarantee NDT certification; qualification
+          requires meeting eligibility criteria and passing prescribed examinations.
+        </span>
+      </label>
+
+      @if (errorMessage()) {
+        <p class="rounded bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
+          {{ errorMessage() }}
+        </p>
+      }
+
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="w-full rounded-md bg-brand-orange px-5 py-3 text-sm font-semibold text-white hover:bg-brand-orange-hover disabled:opacity-50"
+      >
+        {{ submitting() ? 'Submitting Registration...' : 'Submit Registration' }}
+      </button>
+    </form>
+  }
+</section>

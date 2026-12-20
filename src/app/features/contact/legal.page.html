@@ -1,0 +1,39 @@
+<malla-hero
+  eyebrow="Governance &amp; Compliance"
+  [title]="mode() === 'privacy' ? 'Privacy Policy' : 'Terms &amp; Conditions'"
+  subtitle="Malla NDT Pvt. Ltd. corporate website and enquiry handling terms."
+  [backgroundImageUrl]="
+    mode() === 'privacy'
+      ? '/assets/images/services/consultancy-tpi.jpg'
+      : '/images/what-is-non-destructive-testing.jpg'
+  "
+/>
+
+<section class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-6 text-sm leading-relaxed text-brand-charcoal">
+  @if (mode() === 'privacy') {
+    <h2 class="font-display text-xl font-bold text-brand-navy">1. Information We Collect</h2>
+    <p>
+      When you submit a service enquiry, contact message, or training registration on the Malla
+      NDT Pvt. Ltd. platform, we collect the contact details, organizational information, and
+      supporting qualification documents you voluntarily provide.
+    </p>
+    <h2 class="font-display text-xl font-bold text-brand-navy">2. Use of Information</h2>
+    <p>
+      Information is used exclusively to evaluate inspection requirements, issue quotations,
+      coordinate NDT training batch reviews, and communicate project updates.
+    </p>
+  } @else {
+    <h2 class="font-display text-xl font-bold text-brand-navy">1. Inspection &amp; Training Scope</h2>
+    <p>
+      All NDT inspection engagements, consultancy assignments, and third-party inspections are
+      governed by mutually agreed technical procedures, applicable codes, and commercial
+      purchase orders.
+    </p>
+    <h2 class="font-display text-xl font-bold text-brand-navy">2. Training Registration Terms</h2>
+    <p>
+      Submitting a training registration initiates administrative verification and does not
+      automatically guarantee NDT certification. Certification requires fulfilling eligibility
+      criteria and passing prescribed examinations.
+    </p>
+  }
+</section>

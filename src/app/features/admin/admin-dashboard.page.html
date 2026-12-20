@@ -1,0 +1,204 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-brand-navy">Executive Dashboard</h1>
+      <p class="text-xs text-brand-slate">
+        Real-time operational metrics from MongoDB Atlas
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      @if (authService.hasPermission('enquiries.read')) {
+        <a
+          routerLink="/admin/enquiries"
+          class="rounded-md bg-brand-orange px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover"
+        >
+          Manage Enquiries
+        </a>
+      }
+      @if (authService.hasPermission('training.read')) {
+        <a
+          routerLink="/admin/training/registrations"
+          class="rounded-md bg-brand-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-navy-dark"
+        >
+          Review Training Registrations
+        </a>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <malla-loading-indicator label="Loading dashboard metrics..." />
+  } @else if (summary(); as s) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      @if (authService.hasPermission('enquiries.read')) {
+        <div class="rounded-lg border border-brand-border bg-white p-5">
+          <p class="text-xs font-semibold text-brand-slate uppercase">Total Enquiries</p>
+          <p class="mt-2 font-display text-3xl font-bold text-brand-navy">
+            {{ s.cards.totalEnquiries }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-brand-border bg-white p-5">
+          <p class="text-xs font-semibold text-brand-slate uppercase">New Enquiries</p>
+          <p class="mt-2 font-display text-3xl font-bold text-brand-orange">
+            {{ s.cards.newEnquiries }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-brand-border bg-white p-5">
+          <p class="text-xs font-semibold text-brand-slate uppercase">Pending / Active</p>
+          <p class="mt-2 font-display text-3xl font-bold text-brand-navy">
+            {{ s.cards.pendingEnquiries }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-brand-border bg-white p-5">
+          <p class="text-xs font-semibold text-brand-slate uppercase">Quoted Enquiries</p>
+          <p class="mt-2 font-display text-3xl font-bold text-emerald-700">
+            {{ s.cards.quotedEnquiries }}
+          </p>
+        </div>
+      }
+      @if (authService.hasPermission('training.read')) {
+        <div class="rounded-lg border border-brand-border bg-white p-5">
+          <p class="text-xs font-semibold text-brand-slate uppercase">Training Registrations</p>
+          <p class="mt-2 font-display text-3xl font-bold text-brand-navy">
+            {{ s.cards.trainingRegistrations }}
+          </p>
+        </div>
+      }
+      @if (authService.hasAnyPermission(['training.read', 'training.manage'])) {
+        <div class="rounded-lg border border-brand-border bg-white p-5">
+          <p class="text-xs font-semibold text-brand-slate uppercase">Active Courses</p>
+          <p class="mt-2 font-display text-3xl font-bold text-brand-navy">
+            {{ s.cards.activeCourses }}
+          </p>
+        </div>
+      }
+      @if (authService.hasPermission('projects.manage')) {
+        <div class="rounded-lg border border-brand-border bg-white p-5">
+          <p class="text-xs font-semibold text-brand-slate uppercase">Projects</p>
+          <p class="mt-2 font-display text-3xl font-bold text-brand-navy">
+            {{ s.cards.projectsCount }}
+          </p>
+        </div>
+      }
+    </div>
+
+    @if (
+      !authService.hasAnyPermission([
+        'enquiries.read',
+        'training.read',
+        'training.manage',
+        'projects.manage'
+      ])
+    ) {
+      <div class="rounded-lg border border-brand-border bg-white p-6 text-sm text-brand-slate">
+        Welcome to the Malla NDT Administration Console. Use the sidebar navigation on the left to
+        access the modules assigned to your role.
+      </div>
+    }
+
+    @if (authService.hasPermission('enquiries.read')) {
+      <!-- Charts Row -->
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-lg border border-brand-border bg-white p-6">
+          <h2 class="font-display text-base font-bold text-brand-navy">
+            Monthly Enquiry Trends
+          </h2>
+          <div class="mt-4 space-y-2.5">
+            @for (m of s.charts.monthlyEnquiries; track m._id.year + '-' + m._id.month) {
+              <div class="flex items-center gap-3 text-xs">
+                <span class="w-16 font-semibold text-brand-slate">
+                  {{ m._id.month }}/{{ m._id.year }}
+                </span>
+                <div class="h-4 flex-1 rounded bg-brand-surface">
+                  <div
+                    class="h-4 rounded bg-brand-navy"
+                    [style.width.%]="barWidth(m.count, maxMonthly(s.charts.monthlyEnquiries))"
+                  ></div>
+                </div>
+                <span class="w-8 text-right font-bold text-brand-navy">{{ m.count }}</span>
+              </div>
+            } @empty {
+              <p class="text-xs text-brand-slate">No enquiry trend data yet.</p>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-brand-border bg-white p-6">
+          <h2 class="font-display text-base font-bold text-brand-navy">
+            Service-Wise Enquiry Demand
+          </h2>
+          <div class="mt-4 space-y-2.5">
+            @for (srv of s.charts.serviceBreakdown; track srv._id) {
+              <div class="flex items-center gap-3 text-xs">
+                <span class="w-44 truncate font-medium text-brand-charcoal">{{ srv._id }}</span>
+                <div class="h-4 flex-1 rounded bg-brand-surface">
+                  <div
+                    class="h-4 rounded bg-brand-orange"
+                    [style.width.%]="barWidth(srv.count, maxService(s.charts.serviceBreakdown))"
+                  ></div>
+                </div>
+                <span class="w-8 text-right font-bold text-brand-navy">{{ srv.count }}</span>
+              </div>
+            } @empty {
+              <p class="text-xs text-brand-slate">No service statistics yet.</p>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Enquiries & Reminders -->
+      <div class="grid gap-6 lg:grid-cols-3">
+        <div class="lg:col-span-2 rounded-lg border border-brand-border bg-white p-6">
+          <h2 class="font-display text-base font-bold text-brand-navy">Recent Enquiries</h2>
+          <div class="mt-4 overflow-x-auto">
+            <table class="min-w-full divide-y divide-brand-border text-left text-xs">
+              <thead class="text-brand-slate uppercase">
+                <tr>
+                  <th class="py-2 pr-3">Ref #</th>
+                  <th class="py-2 pr-3">Customer</th>
+                  <th class="py-2 pr-3">Status</th>
+                  <th class="py-2">Date</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-brand-border">
+                @for (enq of s.recentEnquiries; track enq._id) {
+                  <tr>
+                    <td class="py-2.5 pr-3 font-bold text-brand-navy">{{ enq.enquiryNumber }}</td>
+                    <td class="py-2.5 pr-3">{{ enq.customerName }}</td>
+                    <td class="py-2.5 pr-3">
+                      <span class="rounded bg-brand-surface px-2 py-0.5 font-semibold">
+                        {{ enq.status }}
+                      </span>
+                    </td>
+                    <td class="py-2.5 text-brand-slate">{{ enq.createdAt | date: 'shortDate' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="py-4 text-center text-brand-slate">No enquiries yet.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-brand-border bg-white p-6">
+          <h2 class="font-display text-base font-bold text-brand-navy">Follow-up Reminders</h2>
+          <ul class="mt-4 space-y-3 text-xs">
+            @for (rem of s.followUpReminders; track rem._id) {
+              <li class="rounded border border-brand-border bg-brand-surface p-3">
+                <p class="font-bold text-brand-navy">{{ rem.enquiryNumber }}</p>
+                <p class="text-brand-charcoal">{{ rem.customerName }}</p>
+                <p class="mt-1 text-brand-orange">
+                  Due: {{ rem.followUpDate | date: 'mediumDate' }}
+                </p>
+              </li>
+            } @empty {
+              <li class="text-brand-slate">No upcoming follow-ups scheduled.</li>
+            }
+          </ul>
+        </div>
+      </div>
+    }
+  }
+</div>

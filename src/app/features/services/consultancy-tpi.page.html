@@ -1,0 +1,87 @@
+<malla-hero
+  eyebrow="Engineering & Quality Surveillance"
+  [title]="pageTitle()"
+  [subtitle]="pageSubtitle()"
+  [backgroundImageUrl]="heroBackgroundImage()"
+/>
+
+<section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  @if (loading()) {
+    <malla-loading-indicator label="Loading service details..." />
+  } @else {
+    <div class="grid gap-10 lg:grid-cols-3">
+      <div class="lg:col-span-2 space-y-6">
+        @for (srv of services(); track srv._id) {
+          <article class="overflow-hidden rounded-lg border border-brand-border bg-white">
+            @if (srv.heroImageUrl) {
+              <img
+                [src]="resolveUrl(srv.heroImageUrl)"
+                [alt]="srv.title"
+                class="h-56 w-full object-cover"
+              />
+            }
+            <div class="p-8">
+            <h2 class="font-display text-2xl font-bold text-brand-navy">{{ srv.title }}</h2>
+            <p class="mt-3 text-sm leading-relaxed text-brand-charcoal">
+              {{ srv.fullDescription }}
+            </p>
+
+            <div class="mt-6 grid gap-6 sm:grid-cols-2">
+              <div>
+                <h3 class="text-xs font-bold tracking-wider text-brand-orange uppercase">
+                  Scope &amp; Offerings
+                </h3>
+                <ul class="mt-3 space-y-2 text-sm text-brand-charcoal">
+                  @for (item of srv.keyOfferings; track item) {
+                    <li class="flex items-start gap-2">
+                      <span class="font-bold text-brand-orange">•</span>
+                      <span>{{ item }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+              <div>
+                <h3 class="text-xs font-bold tracking-wider text-brand-navy uppercase">
+                  Deliverables
+                </h3>
+                <ul class="mt-3 space-y-2 text-sm text-brand-charcoal">
+                  @for (del of srv.deliverables; track del) {
+                    <li class="flex items-start gap-2">
+                      <span class="font-bold text-brand-navy">✓</span>
+                      <span>{{ del }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </div>
+
+            @if (srv.applicableStandards.length > 0) {
+              <div class="mt-6 flex flex-wrap gap-2 border-t border-brand-border pt-4">
+                @for (std of srv.applicableStandards; track std) {
+                  <span class="rounded bg-brand-surface px-2.5 py-1 text-xs font-semibold text-brand-navy">
+                    {{ std }}
+                  </span>
+                }
+              </div>
+            }
+            </div>
+          </article>
+        }
+      </div>
+
+      <aside class="rounded-lg border border-brand-border bg-brand-surface p-6">
+        <h3 class="font-display text-lg font-bold text-brand-navy">
+          Request {{ pageTitle() }} Proposal
+        </h3>
+        <p class="mt-1 mb-5 text-xs text-brand-slate">
+          Share your project scope, applicable codes, and inspection location.
+        </p>
+        <malla-enquiry-form
+          [defaultService]="defaultServiceLabel()"
+          source="SERVICE_PAGE"
+          submitLabel="Submit Service Enquiry"
+        />
+      </aside>
+    </div>
+  }
+</section>

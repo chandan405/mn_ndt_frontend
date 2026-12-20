@@ -1,0 +1,116 @@
+<div class="space-y-6">
+  <h1 class="font-display text-2xl font-bold text-brand-navy">
+    {{ mode() === 'company' ? 'Company Profile Management' : 'CMS Pages &amp; SEO Metadata' }}
+  </h1>
+
+  @if (loading()) {
+    <malla-loading-indicator label="Loading configuration..." />
+  } @else if (mode() === 'company' && profile(); as p) {
+    <div class="rounded-lg border border-brand-border bg-white p-6 space-y-4 max-w-4xl">
+      @if ((p.verificationNotes?.length ?? 0) > 0) {
+        <div class="rounded border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          <p class="font-bold uppercase">Pending Management Confirmation Notes</p>
+          <ul class="mt-1 list-disc pl-4 space-y-0.5">
+            @for (note of p.verificationNotes ?? []; track note) {
+              <li>{{ note }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="block text-xs font-semibold text-brand-navy uppercase">Company Name</label>
+          <input [readonly]="!authService.hasPermission('company.update')" [(ngModel)]="p.companyName" class="mt-1 w-full rounded border border-brand-border px-3 py-2 text-sm read-only:bg-brand-surface" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-brand-navy uppercase">Tagline</label>
+          <input [readonly]="!authService.hasPermission('company.update')" [(ngModel)]="p.tagline" class="mt-1 w-full rounded border border-brand-border px-3 py-2 text-sm read-only:bg-brand-surface" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-brand-navy uppercase">Vision Statement</label>
+        <textarea [readonly]="!authService.hasPermission('company.update')" rows="2" [(ngModel)]="p.vision" class="mt-1 w-full rounded border border-brand-border px-3 py-2 text-sm read-only:bg-brand-surface"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-brand-navy uppercase">About Summary</label>
+        <textarea [readonly]="!authService.hasPermission('company.update')" rows="4" [(ngModel)]="p.aboutSummary" class="mt-1 w-full rounded border border-brand-border px-3 py-2 text-sm read-only:bg-brand-surface"></textarea>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="block text-xs font-semibold text-brand-navy uppercase">Primary Phone</label>
+          <input [readonly]="!authService.hasPermission('company.update')" [(ngModel)]="p.primaryPhone" class="mt-1 w-full rounded border border-brand-border px-3 py-2 text-sm read-only:bg-brand-surface" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-brand-navy uppercase">Primary Email</label>
+          <input [readonly]="!authService.hasPermission('company.update')" [(ngModel)]="p.primaryEmail" class="mt-1 w-full rounded border border-brand-border px-3 py-2 text-sm read-only:bg-brand-surface" />
+        </div>
+      </div>
+
+      @if (authService.hasPermission('company.update')) {
+        <button
+          type="button"
+          (click)="saveCompany()"
+          class="rounded-md bg-brand-orange px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-orange-hover"
+        >
+          Save Company Profile
+        </button>
+      } @else {
+        <p class="text-xs text-brand-slate">
+          Read-only view (<code>company.update</code> permission required to edit).
+        </p>
+      }
+    </div>
+  } @else {
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="rounded-lg border border-brand-border bg-white p-6 space-y-4">
+        <h2 class="font-display text-lg font-bold text-brand-navy">CMS Pages</h2>
+        @for (page of pages(); track page._id) {
+          <div class="rounded border border-brand-border p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-brand-orange uppercase">/{{ page.slug }}</span>
+              <span class="rounded bg-brand-surface px-2 py-0.5 text-xs font-semibold">{{ page.status }}</span>
+            </div>
+            <input [readonly]="!authService.hasPermission('cms.update')" [(ngModel)]="page.title" class="w-full rounded border border-brand-border px-3 py-1.5 text-sm font-semibold read-only:bg-brand-surface" />
+            <input [readonly]="!authService.hasPermission('cms.update')" [(ngModel)]="page.subtitle" class="w-full rounded border border-brand-border px-3 py-1.5 text-xs read-only:bg-brand-surface" />
+            @if (authService.hasPermission('cms.update')) {
+              <button
+                type="button"
+                (click)="savePage(page)"
+                class="rounded bg-brand-navy px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                Update Page
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="rounded-lg border border-brand-border bg-white p-6 space-y-4">
+        <h2 class="font-display text-lg font-bold text-brand-navy">SEO Metadata</h2>
+        @for (entry of seoEntries(); track entry._id) {
+          <div class="rounded border border-brand-border p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-brand-navy">{{ entry.routePath }}</span>
+              <span class="text-brand-slate">{{ entry.noIndex ? 'noindex' : 'index' }}</span>
+            </div>
+            <input [readonly]="!authService.hasPermission('cms.update')" [(ngModel)]="entry.title" class="w-full rounded border border-brand-border px-3 py-1.5 text-sm read-only:bg-brand-surface" />
+            <textarea [readonly]="!authService.hasPermission('cms.update')" rows="2" [(ngModel)]="entry.description" class="w-full rounded border border-brand-border px-3 py-1.5 text-xs read-only:bg-brand-surface"></textarea>
+            @if (authService.hasPermission('cms.update')) {
+              <button
+                type="button"
+                (click)="saveSeo(entry)"
+                class="rounded bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                Save SEO
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

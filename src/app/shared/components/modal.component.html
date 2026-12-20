@@ -1,0 +1,25 @@
+@if (open()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy-dark/60 p-4"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title()"
+  >
+    <div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border border-brand-border bg-white shadow-xl">
+      <div class="flex shrink-0 items-center justify-between border-b border-brand-border px-5 py-4">
+        <h3 class="font-display text-lg font-bold text-brand-navy">{{ title() }}</h3>
+        <button
+          type="button"
+          (click)="closed.emit()"
+          class="rounded p-1 text-brand-slate hover:bg-brand-surface hover:text-brand-charcoal"
+          aria-label="Close dialog"
+        >
+          ✕
+        </button>
+      </div>
+      <div class="overflow-y-auto p-5">
+        <ng-content />
+      </div>
+    </div>
+  </div>
+}

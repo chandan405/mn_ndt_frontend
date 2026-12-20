@@ -1,0 +1,46 @@
+<section class="relative overflow-hidden border-b border-brand-border bg-brand-navy text-white">
+  @if (backgroundImageUrl()) {
+    <img
+      [src]="backgroundImageUrl()"
+      alt=""
+      aria-hidden="true"
+      class="absolute inset-0 h-full w-full object-cover object-center"
+    />
+    <div class="absolute inset-0 bg-brand-navy/75"></div>
+  }
+  <div class="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+    @if (eyebrow()) {
+      <p class="text-xs font-bold tracking-widest text-brand-orange uppercase">
+        {{ eyebrow() }}
+      </p>
+    }
+    <h1 class="mt-3 max-w-3xl font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+      {{ title() }}
+    </h1>
+    @if (subtitle()) {
+      <p class="mt-4 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
+        {{ subtitle() }}
+      </p>
+    }
+    @if (primaryCtaLabel() || secondaryCtaLabel()) {
+      <div class="mt-8 flex flex-wrap gap-4">
+        @if (primaryCtaLabel() && primaryCtaLink()) {
+          <a
+            [routerLink]="primaryCtaLink()!"
+            class="rounded-md bg-brand-orange px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-orange-hover"
+          >
+            {{ primaryCtaLabel() }}
+          </a>
+        }
+        @if (secondaryCtaLabel() && secondaryCtaLink()) {
+          <a
+            [routerLink]="secondaryCtaLink()!"
+            class="rounded-md border border-white/30 bg-brand-navy/40 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+          >
+            {{ secondaryCtaLabel() }}
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>

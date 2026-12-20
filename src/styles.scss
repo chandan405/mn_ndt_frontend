@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-navy: #092c5c;
+  --color-brand-navy-dark: #061e3f;
+  --color-brand-navy-light: #13407e;
+  --color-brand-orange: #f47721;
+  --color-brand-orange-hover: #d96414;
+  --color-brand-charcoal: #333333;
+  --color-brand-slate: #4f5b6b;
+  --color-brand-surface: #f7f9fc;
+  --color-brand-border: #e2e8f0;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root {
+  --malla-navy: #092c5c;
+  --malla-orange: #f47721;
+  --malla-charcoal: #333333;
+  --malla-white: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--malla-charcoal);
+  background-color: var(--malla-white);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

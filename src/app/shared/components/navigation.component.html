@@ -1,0 +1,38 @@
+<nav aria-label="Main navigation" class="hidden lg:flex lg:items-center lg:gap-1">
+  @for (item of items(); track item.label) {
+    @if (item.children && item.children.length > 0) {
+      <div class="group relative">
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="text-brand-orange"
+          class="inline-flex items-center gap-1 rounded px-3 py-2 text-sm font-semibold text-brand-navy transition-colors hover:text-brand-orange"
+        >
+          <span>{{ item.label }}</span>
+          <span class="text-[10px]" aria-hidden="true">▾</span>
+        </a>
+        <div
+          class="invisible absolute left-0 top-full z-40 min-w-56 rounded-md border border-brand-border bg-white py-2 opacity-0 shadow-lg transition-all group-hover:visible group-hover:opacity-100"
+        >
+          @for (child of item.children; track child.route) {
+            <a
+              [routerLink]="child.route"
+              routerLinkActive="bg-brand-surface text-brand-orange font-semibold"
+              class="block px-4 py-2 text-sm text-brand-charcoal hover:bg-brand-surface hover:text-brand-navy"
+            >
+              {{ child.label }}
+            </a>
+          }
+        </div>
+      </div>
+    } @else {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="text-brand-orange"
+        [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+        class="rounded px-3 py-2 text-sm font-semibold text-brand-navy transition-colors hover:text-brand-orange"
+      >
+        {{ item.label }}
+      </a>
+    }
+  }
+</nav>

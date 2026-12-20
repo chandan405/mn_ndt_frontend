@@ -1,0 +1,158 @@
+@if (submittedEnquiryNumber()) {
+  <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-6">
+    <p class="text-xs font-bold tracking-wider text-emerald-700 uppercase">Enquiry Confirmed</p>
+    <h3 class="mt-1 font-display text-xl font-bold text-brand-navy">
+      Reference: {{ submittedEnquiryNumber() }}
+    </h3>
+    <p class="mt-2 text-sm text-brand-charcoal">
+      Thank you for reaching out to Malla NDT Pvt. Ltd. Our engineering team has received your
+      project requirement and will respond shortly.
+    </p>
+    <button
+      type="button"
+      (click)="resetForm()"
+      class="mt-4 rounded-md bg-brand-navy px-4 py-2 text-sm font-semibold text-white hover:bg-brand-navy-dark"
+    >
+      Submit Another Enquiry
+    </button>
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="enq-name" class="block text-xs font-semibold text-brand-navy uppercase">
+          Full Name *
+        </label>
+        <input
+          id="enq-name"
+          type="text"
+          formControlName="customerName"
+          class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+          placeholder="Your full name"
+        />
+      </div>
+      <div>
+        <label for="enq-company" class="block text-xs font-semibold text-brand-navy uppercase">
+          Company / Organization
+        </label>
+        <input
+          id="enq-company"
+          type="text"
+          formControlName="companyName"
+          class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+          placeholder="Organization name"
+        />
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="enq-email" class="block text-xs font-semibold text-brand-navy uppercase">
+          Email Address *
+        </label>
+        <input
+          id="enq-email"
+          type="email"
+          formControlName="email"
+          class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+          placeholder="name@company.com"
+        />
+      </div>
+      <div>
+        <label for="enq-phone" class="block text-xs font-semibold text-brand-navy uppercase">
+          Phone Number *
+        </label>
+        <input
+          id="enq-phone"
+          type="tel"
+          formControlName="phone"
+          class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+          placeholder="+91 98XXXXXXXX"
+        />
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="enq-service" class="block text-xs font-semibold text-brand-navy uppercase">
+          Primary Service Required *
+        </label>
+        <select
+          id="enq-service"
+          formControlName="requestedService"
+          class="mt-1 w-full rounded-md border border-brand-border bg-white px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+        >
+          <option value="">Select a service</option>
+          @for (srv of serviceOptions; track srv) {
+            <option [value]="srv">{{ srv }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="enq-location" class="block text-xs font-semibold text-brand-navy uppercase">
+          Project / Site Location
+        </label>
+        <input
+          id="enq-location"
+          type="text"
+          formControlName="projectLocation"
+          class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+          placeholder="City, State"
+        />
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="enq-industry" class="block text-xs font-semibold text-brand-navy uppercase">
+          Industry Sector
+        </label>
+        <input
+          id="enq-industry"
+          type="text"
+          formControlName="industry"
+          class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+          placeholder="e.g. Oil & Gas, Power, Aerospace"
+        />
+      </div>
+      <div>
+        <label for="enq-date" class="block text-xs font-semibold text-brand-navy uppercase">
+          Expected Mobilization Date
+        </label>
+        <input
+          id="enq-date"
+          type="date"
+          formControlName="expectedDate"
+          class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+        />
+      </div>
+    </div>
+
+    <div>
+      <label for="enq-desc" class="block text-xs font-semibold text-brand-navy uppercase">
+        Scope & Technical Requirement *
+      </label>
+      <textarea
+        id="enq-desc"
+        rows="4"
+        formControlName="projectDescription"
+        class="mt-1 w-full rounded-md border border-brand-border px-3 py-2 text-sm focus:border-brand-navy focus:outline-none"
+        placeholder="Describe component types, material/thickness, applicable standards, or training needs..."
+      ></textarea>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="rounded bg-red-50 px-3 py-2 text-xs font-medium text-red-700" role="alert">
+        {{ errorMessage() }}
+      </p>
+    }
+
+    <button
+      type="submit"
+      [disabled]="submitting()"
+      class="w-full rounded-md bg-brand-orange px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-orange-hover disabled:opacity-50"
+    >
+      {{ submitting() ? 'Submitting Enquiry...' : submitLabel() }}
+    </button>
+  </form>
+}

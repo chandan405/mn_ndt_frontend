@@ -1,0 +1,14 @@
+<a
+  [routerLink]="link()"
+  class="group flex h-full flex-col justify-between rounded-lg border border-brand-border bg-white p-5 transition-all hover:border-brand-navy hover:shadow-md"
+>
+  <div>
+    <h3 class="font-display text-base font-bold text-brand-navy group-hover:text-brand-orange">
+      {{ name() }}
+    </h3>
+    <p class="mt-2 text-sm text-brand-slate">{{ description() }}</p>
+  </div>
+  <span class="mt-4 inline-flex items-center text-xs font-semibold text-brand-navy group-hover:text-brand-orange">
+    Explore Inspection Capabilities →
+  </span>
+</a>

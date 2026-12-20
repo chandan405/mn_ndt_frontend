@@ -1,0 +1,65 @@
+<malla-hero
+  eyebrow="Client Relationships"
+  title="Our Clients &amp; Sectors"
+  subtitle="Malla NDT Pvt. Ltd. serves aerospace, power, oil & gas, marine, steel, railway, and civil infrastructure organizations across India."
+  backgroundImageUrl="/assets/images/gallery/industrial-event.jpg"
+/>
+
+<section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  @if (loading()) {
+    <malla-loading-indicator label="Loading verified client portfolio..." />
+  } @else {
+    @if (clients().length > 0) {
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        @for (client of clients(); track client._id) {
+          <div class="flex flex-col items-center justify-center rounded-lg border border-brand-border bg-white p-6 text-center shadow-xs">
+            @if (client.logoUrl) {
+              <img
+                [src]="resolveUrl(client.logoUrl)"
+                [alt]="client.name + ' Logo'"
+                class="mx-auto h-16 w-auto max-w-[160px] object-contain"
+              />
+            } @else {
+              <div
+                class="flex h-14 w-14 items-center justify-center rounded-full bg-brand-navy/10 font-display text-sm font-bold text-brand-navy"
+              >
+                {{ initials(client.name) }}
+              </div>
+            }
+            <h3 class="mt-3 font-display text-base font-bold text-brand-navy">
+              {{ client.name }}
+            </h3>
+            @if (client.industry) {
+              <p class="mt-1 text-xs text-brand-slate">{{ client.industry }}</p>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="rounded-lg border border-brand-border bg-brand-surface p-8 text-center">
+        <h2 class="font-display text-lg font-bold text-brand-navy">
+          Verified Client Directory
+        </h2>
+        <p class="mx-auto mt-2 max-w-xl text-sm text-brand-slate">
+          Client logos and project references are published strictly upon formal client
+          authorization. Please contact us for relevant sector references and credentials.
+        </p>
+        <a
+          routerLink="/contact"
+          class="mt-4 inline-block rounded bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          Request Sector References
+        </a>
+      </div>
+    }
+
+    @if (testimonials().length > 0) {
+      <h2 class="mt-14 font-display text-2xl font-bold text-brand-navy">Client Feedback</h2>
+      <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        @for (item of testimonials(); track item._id) {
+          <malla-testimonial-card [testimonial]="item" />
+        }
+      </div>
+    }
+  }
+</section>

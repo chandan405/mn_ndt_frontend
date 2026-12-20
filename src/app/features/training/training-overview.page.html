@@ -1,0 +1,118 @@
+<malla-hero
+  eyebrow="Malla NDT Training Division"
+  title="NDT Level II Training &amp; Practical Qualification Programs"
+  subtitle="Structured classroom theory and hands-on practical laboratory sessions across UT, MT, PT, RT, and ECT."
+  primaryCtaLabel="Register for Training"
+  primaryCtaLink="/training/registration"
+  secondaryCtaLabel="Browse All Courses"
+  secondaryCtaLink="/training/courses"
+  backgroundImageUrl="/assets/images/gallery/training-lab.jpg"
+/>
+
+<section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  <div class="mb-10 rounded-lg border border-brand-border bg-brand-surface p-6">
+    <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+      <div class="flex items-center gap-4">
+        <img
+          src="assets/images/brand/malla-ndt-full-logo.png"
+          alt="Malla NDT Training Services"
+          class="h-14 w-auto object-contain"
+        />
+        <div>
+          <h2 class="font-display text-lg font-bold text-brand-navy">
+            Registration &amp; Assessment Workflow
+          </h2>
+          <p class="text-xs text-brand-slate">
+            Select Course → Select Batch → Fill Registration → Upload Documents → Admin Review
+            → Registration Confirmation
+          </p>
+        </div>
+      </div>
+      <a
+        routerLink="/training/registration"
+        class="rounded-md bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:bg-brand-orange-hover"
+      >
+        Start Registration
+      </a>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <malla-loading-indicator label="Loading training courses and schedules..." />
+  } @else {
+    <h2 class="font-display text-2xl font-bold text-brand-navy">Available NDT Courses</h2>
+    <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      @for (course of courses(); track course._id) {
+        <article class="flex flex-col justify-between rounded-lg border border-brand-border bg-white p-6">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded bg-brand-navy/10 px-2.5 py-0.5 text-xs font-bold text-brand-navy">
+                {{ course.code }}
+              </span>
+              <span class="text-xs font-semibold text-brand-orange">
+                {{ course.durationDays }} Days
+              </span>
+            </div>
+            <h3 class="mt-3 font-display text-lg font-bold text-brand-navy">{{ course.title }}</h3>
+            <p class="mt-2 text-sm text-brand-slate">{{ course.summary }}</p>
+          </div>
+          <div class="mt-5 flex items-center justify-between border-t border-brand-border pt-4">
+            <a
+              [routerLink]="['/training/course', course.slug]"
+              class="text-sm font-semibold text-brand-navy hover:text-brand-orange"
+            >
+              Syllabus &amp; Details →
+            </a>
+            <a
+              routerLink="/training/registration"
+              [queryParams]="{ courseId: course._id }"
+              class="text-xs font-semibold text-brand-orange hover:underline"
+            >
+              Enroll
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (batches().length > 0) {
+      <h2 class="mt-14 font-display text-2xl font-bold text-brand-navy">Upcoming Batches</h2>
+      <div class="mt-6 overflow-x-auto rounded-lg border border-brand-border bg-white">
+        <table class="min-w-full divide-y divide-brand-border text-left text-sm">
+          <thead class="bg-brand-surface text-xs font-semibold text-brand-navy uppercase">
+            <tr>
+              <th class="px-4 py-3">Batch Code</th>
+              <th class="px-4 py-3">Location</th>
+              <th class="px-4 py-3">Start Date</th>
+              <th class="px-4 py-3">Mode</th>
+              <th class="px-4 py-3">Seats</th>
+              <th class="px-4 py-3">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-brand-border">
+            @for (batch of batches(); track batch._id) {
+              <tr>
+                <td class="px-4 py-3 font-semibold text-brand-navy">{{ batch.batchCode }}</td>
+                <td class="px-4 py-3 text-brand-charcoal">{{ batch.locationName }}</td>
+                <td class="px-4 py-3 text-brand-slate">{{ batch.startDate | date: 'mediumDate' }}</td>
+                <td class="px-4 py-3 text-brand-slate">{{ batch.mode }}</td>
+                <td class="px-4 py-3 text-brand-charcoal">
+                  {{ batch.capacity - batch.enrolledCount }} / {{ batch.capacity }} open
+                </td>
+                <td class="px-4 py-3">
+                  <a
+                    routerLink="/training/registration"
+                    [queryParams]="{ batchId: batch._id }"
+                    class="text-xs font-semibold text-brand-orange hover:underline"
+                  >
+                    Register →
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

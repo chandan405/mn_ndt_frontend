@@ -1,0 +1,30 @@
+<malla-hero
+  eyebrow="Project Showcase"
+  title="Inspection &amp; Engineering Case Studies"
+  subtitle="Published NDT inspection, civil structural health assessment, and third-party quality surveillance projects."
+  backgroundImageUrl="/images/ndt-jobs-for-ut.webp.webp"
+/>
+
+<section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  @if (loading()) {
+    <malla-loading-indicator label="Loading projects..." />
+  } @else if (projects().length === 0) {
+    <div class="rounded-lg border border-brand-border bg-brand-surface p-8 text-center">
+      <p class="text-sm text-brand-charcoal">
+        Verified project case studies are being curated and published by our engineering team.
+      </p>
+      <a
+        routerLink="/request-quote"
+        class="mt-4 inline-block rounded bg-brand-orange px-4 py-2 text-sm font-semibold text-white"
+      >
+        Discuss Your Project Requirements
+      </a>
+    </div>
+  } @else {
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      @for (project of projects(); track project._id) {
+        <malla-project-card [project]="project" />
+      }
+    </div>
+  }
+</section>

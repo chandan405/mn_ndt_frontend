@@ -1,0 +1,75 @@
+<div class="bg-brand-navy text-xs text-slate-200">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
+    <p class="font-medium tracking-wide">
+      NDT | INSPECTION | TESTING | TRAINING | ENGINEERING SERVICES
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <a href="tel:+916370541423" class="hover:text-white">+91 6370541423</a>
+      <a href="mailto:info.mallandt@gmail.com" class="hidden sm:inline hover:text-white">
+        info.mallandt&#64;gmail.com
+      </a>
+      <a routerLink="/admin/login" class="font-semibold text-brand-orange hover:underline">
+        Admin Portal
+      </a>
+    </div>
+  </div>
+</div>
+
+<header class="sticky top-0 z-30 border-b border-brand-border bg-white/95 backdrop-blur-sm">
+  <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+    <a routerLink="/" class="flex items-center gap-3 focus:outline-none">
+      <img src="assets/images/brand/malla-ndt-mn-mark.png" alt="Malla NDT Pvt. Ltd." class="h-11 w-11 object-contain" />
+      <div>
+        <span class="block font-display text-lg font-bold tracking-tight text-brand-navy">
+          Malla NDT Pvt. Ltd.
+        </span>
+        <span class="block text-[11px] font-medium text-brand-slate">
+          Precision in Inspection. Confidence in Integrity.
+        </span>
+      </div>
+    </a>
+
+    <malla-navigation />
+
+    <div class="flex items-center gap-3">
+      <a routerLink="/request-quote"
+        class="hidden rounded-md bg-brand-orange px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-orange-hover sm:inline-flex">
+        Request a Quote
+      </a>
+      <button type="button" (click)="mobileOpen.set(!mobileOpen())"
+        class="rounded-md border border-brand-border p-2 text-brand-navy lg:hidden" aria-label="Toggle navigation menu"
+        [attr.aria-expanded]="mobileOpen()">
+        ☰
+      </button>
+    </div>
+  </div>
+
+  @if (mobileOpen()) {
+  <div class="border-t border-brand-border bg-white px-4 py-4 lg:hidden">
+    <div class="space-y-2">
+      @for (item of navItems; track item.label) {
+      <div>
+        <a [routerLink]="item.route" routerLinkActive="text-brand-orange" (click)="mobileOpen.set(false)"
+          class="block py-1.5 text-sm font-semibold text-brand-navy">
+          {{ item.label }}
+        </a>
+        @if (item.children) {
+        <div class="ml-3 space-y-1 border-l border-brand-border pl-3">
+          @for (child of item.children; track child.route) {
+          <a [routerLink]="child.route" (click)="mobileOpen.set(false)"
+            class="block py-1 text-xs text-brand-slate hover:text-brand-navy">
+            {{ child.label }}
+          </a>
+          }
+        </div>
+        }
+      </div>
+      }
+      <a routerLink="/request-quote" (click)="mobileOpen.set(false)"
+        class="mt-3 block w-full rounded-md bg-brand-orange px-4 py-2.5 text-center text-sm font-semibold text-white">
+        Request a Quote
+      </a>
+    </div>
+  </div>
+  }
+</header>

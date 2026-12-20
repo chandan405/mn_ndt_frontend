@@ -1,0 +1,9 @@
+<blockquote class="flex h-full flex-col justify-between rounded-lg border border-brand-border bg-white p-6">
+  <p class="text-sm leading-relaxed text-brand-charcoal">“{{ testimonial().quote }}”</p>
+  <footer class="mt-4 border-t border-brand-border pt-3">
+    <p class="text-sm font-bold text-brand-navy">{{ testimonial().clientName }}</p>
+    <p class="text-xs text-brand-slate">
+      {{ testimonial().designation ? testimonial().designation + ', ' : '' }}{{ testimonial().clientCompany }}
+    </p>
+  </footer>
+</blockquote>

@@ -1,0 +1,44 @@
+<malla-hero
+  eyebrow="NDT & Inspection Catalog"
+  [title]="meta().title"
+  [subtitle]="meta().subtitle"
+  primaryCtaLabel="Request a Quote"
+  primaryCtaLink="/request-quote"
+  [backgroundImageUrl]="meta().imageUrl"
+/>
+
+<section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <p class="text-sm font-medium text-brand-slate">
+      Showing {{ filteredItems().length }} inspection methods
+    </p>
+    <div class="w-full sm:w-80">
+      <malla-search
+        [query]="searchTerm()"
+        placeholder="Filter methods..."
+        (searchChange)="searchTerm.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (loading()) {
+    <malla-loading-indicator label="Loading services..." />
+  } @else if (filteredItems().length === 0) {
+    <div class="mt-8 rounded-lg border border-brand-border bg-brand-surface p-8 text-center text-sm text-brand-slate">
+      No NDT services match your search filter.
+    </div>
+  } @else {
+    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      @for (item of filteredItems(); track item._id) {
+        <malla-service-card
+          [code]="item.code"
+          [badge]="item.isVerified ? 'Verified Capability' : 'Scope Confirmed per Project'"
+          [title]="item.title"
+          [summary]="item.introduction"
+          [imageUrl]="item.heroImageUrl ?? ''"
+          [link]="'/ndt-services/' + item.slug"
+        />
+      }
+    </div>
+  }
+</section>

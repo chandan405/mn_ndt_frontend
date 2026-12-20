@@ -1,0 +1,32 @@
+<malla-hero
+  eyebrow="NDT Training Catalog"
+  title="NDT Level II Courses"
+  subtitle="Structured classroom instruction and practical lab training aligned with industry NDT qualification practices."
+  backgroundImageUrl="/images/what-is-non-destructive-testing.jpg"
+/>
+
+<section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+  @if (loading()) {
+    <malla-loading-indicator label="Loading training courses..." />
+  } @else {
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      @for (course of courses(); track course._id) {
+        <malla-service-card
+          [code]="course.code"
+          [badge]="course.durationDays + ' Days'"
+          [title]="course.title"
+          [summary]="course.summary"
+          [link]="'/training/course/' + course.slug"
+        />
+      }
+    </div>
+  }
+  <div class="mt-10 text-center">
+    <a
+      routerLink="/training/registration"
+      class="inline-block rounded-md bg-brand-orange px-6 py-3 text-sm font-semibold text-white hover:bg-brand-orange-hover"
+    >
+      Proceed to Candidate Registration
+    </a>
+  </div>
+</section>

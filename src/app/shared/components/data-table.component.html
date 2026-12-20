@@ -1,0 +1,19 @@
+<div class="overflow-x-auto rounded-lg border border-brand-border bg-white">
+  <table class="min-w-full divide-y divide-brand-border text-left text-sm">
+    <thead class="bg-brand-surface text-xs font-semibold tracking-wider text-brand-navy uppercase">
+      <tr>
+        @for (col of columns(); track col.key) {
+          <th scope="col" class="px-4 py-3">{{ col.label }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-brand-border">
+      <ng-content />
+    </tbody>
+  </table>
+  @if (empty()) {
+    <div class="px-4 py-10 text-center text-sm text-brand-slate">
+      {{ emptyMessage() }}
+    </div>
+  }
+</div>

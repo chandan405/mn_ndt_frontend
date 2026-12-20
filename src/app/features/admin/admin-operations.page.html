@@ -1,0 +1,868 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="font-display text-2xl font-bold text-brand-navy">{{ heading() }}</h1>
+    @if (section() === 'media') {
+      <label class="cursor-pointer rounded-md bg-brand-orange px-4 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover">
+        Upload Asset
+        <input type="file" class="hidden" (change)="uploadAsset($event)" />
+      </label>
+    }
+    @if (section() === 'users') {
+      <button
+        type="button"
+        (click)="openAddUserModal()"
+        class="rounded-md bg-brand-orange px-4 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover"
+      >
+        + Add User
+      </button>
+    }
+    @if (section() === 'roles' && authService.isSuperAdmin()) {
+      <button
+        type="button"
+        (click)="openCreateRoleModal()"
+        class="rounded-md bg-brand-orange px-4 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover"
+      >
+        + Create Role
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <malla-loading-indicator label="Loading records..." />
+  } @else {
+    @switch (section()) {
+      @case ('media') {
+        <malla-data-table
+          [columns]="[
+            { key: 'name', label: 'Original File' },
+            { key: 'cat', label: 'Category' },
+            { key: 'mime', label: 'MIME Type' },
+            { key: 'scan', label: 'Scan Status' }
+          ]"
+          [empty]="rows().length === 0"
+        >
+          @for (item of rows(); track item['_id']) {
+            <tr>
+              <td class="px-4 py-3 font-medium text-brand-navy">{{ item['originalName'] }}</td>
+              <td class="px-4 py-3 text-xs">{{ item['category'] }}</td>
+              <td class="px-4 py-3 text-xs text-brand-slate">{{ item['mimeType'] }}</td>
+              <td class="px-4 py-3 text-xs">{{ item['scanStatus'] }}</td>
+            </tr>
+          }
+        </malla-data-table>
+      }
+
+      @case ('users') {
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <input
+            type="search"
+            [ngModel]="userSearch()"
+            (ngModelChange)="userSearch.set($event)"
+            placeholder="Search users by name, email, or role..."
+            class="w-full max-w-sm rounded-md border border-brand-border bg-white px-3 py-2 text-xs text-brand-charcoal focus:border-brand-navy focus:outline-none"
+          />
+          <p class="text-xs text-brand-slate">
+            Showing {{ filteredUsers().length }} of {{ users().length }} staff accounts
+          </p>
+        </div>
+
+        <malla-data-table
+          [columns]="[
+            { key: 'name', label: 'Staff Member' },
+            { key: 'email', label: 'Email' },
+            { key: 'roles', label: 'Assigned Roles & Overrides' },
+            { key: 'status', label: 'Status' },
+            { key: 'actions', label: 'Actions' }
+          ]"
+          [empty]="filteredUsers().length === 0"
+        >
+          @for (u of filteredUsers(); track u._id) {
+            <tr>
+              <td class="px-4 py-3">
+                <div class="font-semibold text-brand-navy">
+                  {{ u.firstName }} {{ u.lastName }}
+                  @if (isSelf(u)) {
+                    <span class="ml-1.5 rounded bg-brand-navy/10 px-1.5 py-0.5 text-[10px] font-bold text-brand-navy">
+                      YOU
+                    </span>
+                  }
+                </div>
+                @if (u.phone) {
+                  <div class="text-[11px] text-brand-slate">{{ u.phone }}</div>
+                }
+              </td>
+              <td class="px-4 py-3 text-xs font-medium text-brand-charcoal">{{ u.email }}</td>
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap gap-1.5">
+                  @for (role of u.roleIds; track role._id) {
+                    <span
+                      class="rounded px-2 py-0.5 text-[11px] font-semibold"
+                      [class.bg-brand-navy]="role.name === 'SUPER_ADMIN'"
+                      [class.text-white]="role.name === 'SUPER_ADMIN'"
+                      [class.bg-brand-surface]="role.name !== 'SUPER_ADMIN'"
+                      [class.text-brand-navy]="role.name !== 'SUPER_ADMIN'"
+                    >
+                      {{ role.displayName }} ({{ role.name }})
+                    </span>
+                  }
+                  @if (u.directPermissions.length > 0) {
+                    <span class="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      +{{ u.directPermissions.length }} extra perms
+                    </span>
+                  }
+                  @if ((u.revokedPermissions?.length ?? 0) > 0) {
+                    <span class="rounded bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                      -{{ u.revokedPermissions!.length }} blocked
+                    </span>
+                  }
+                </div>
+              </td>
+              <td class="px-4 py-3">
+                <span
+                  class="rounded px-2 py-0.5 text-[11px] font-semibold"
+                  [class.bg-emerald-100]="u.status === 'ACTIVE'"
+                  [class.text-emerald-800]="u.status === 'ACTIVE'"
+                  [class.bg-amber-100]="u.status === 'SUSPENDED'"
+                  [class.text-amber-800]="u.status === 'SUSPENDED'"
+                  [class.bg-slate-200]="u.status === 'INACTIVE'"
+                  [class.text-slate-700]="u.status === 'INACTIVE'"
+                >
+                  {{ u.status }}
+                </span>
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-2">
+                  @if (canManageUser(u)) {
+                    <button
+                      type="button"
+                      (click)="openEditUserModal(u)"
+                      class="rounded border border-brand-border bg-brand-surface px-2.5 py-1 text-xs font-semibold text-brand-navy hover:bg-brand-navy hover:text-white"
+                    >
+                      Edit
+                    </button>
+                    @if (!isSelf(u)) {
+                      <button
+                        type="button"
+                        (click)="confirmDeleteUser(u)"
+                        class="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+                      >
+                        Delete
+                      </button>
+                    }
+                  } @else {
+                    <span class="text-[11px] text-brand-slate">Protected (Super Admin)</span>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </malla-data-table>
+      }
+
+      @case ('roles') {
+        <div
+          class="rounded-lg border px-4 py-3 text-xs"
+          [class.border-emerald-200]="authService.isSuperAdmin()"
+          [class.bg-emerald-50]="authService.isSuperAdmin()"
+          [class.text-emerald-900]="authService.isSuperAdmin()"
+          [class.border-amber-200]="!authService.isSuperAdmin()"
+          [class.bg-amber-50]="!authService.isSuperAdmin()"
+          [class.text-amber-900]="!authService.isSuperAdmin()"
+        >
+          @if (authService.isSuperAdmin()) {
+            <strong>Super Admin Access Active:</strong> Review which permissions each role has below.
+            You can create custom roles and update permissions for any role — changes take effect
+            immediately for active sessions.
+          } @else {
+            <strong>Read-Only View:</strong> Only users with the <strong>SUPER_ADMIN</strong> role
+            can create roles or change role permissions.
+          }
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+          @for (role of roles(); track role._id) {
+            <div class="flex flex-col justify-between rounded-lg border border-brand-border bg-white p-5 shadow-xs">
+              <div>
+                <div class="flex flex-wrap items-start justify-between gap-2 border-b border-brand-border pb-3">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h2 class="font-display text-base font-bold text-brand-navy">
+                        {{ role.displayName }}
+                      </h2>
+                      <span class="rounded bg-brand-navy/10 px-2 py-0.5 text-[10px] font-bold text-brand-navy">
+                        {{ role.name }}
+                      </span>
+                      <span
+                        class="rounded px-2 py-0.5 text-[10px] font-semibold"
+                        [class.bg-slate-100]="role.isSystemRole"
+                        [class.text-slate-700]="role.isSystemRole"
+                        [class.bg-orange-100]="!role.isSystemRole"
+                        [class.text-orange-800]="!role.isSystemRole"
+                      >
+                        {{ role.isSystemRole ? 'System Role' : 'Custom Role' }}
+                      </span>
+                    </div>
+                    @if (role.description) {
+                      <p class="mt-1 text-xs text-brand-slate">{{ role.description }}</p>
+                    }
+                  </div>
+                  <div class="flex flex-col items-end gap-1 text-[11px]">
+                    <span
+                      class="rounded px-2 py-0.5 font-semibold"
+                      [class.bg-emerald-100]="role.isActive"
+                      [class.text-emerald-800]="role.isActive"
+                      [class.bg-slate-200]="!role.isActive"
+                      [class.text-slate-700]="!role.isActive"
+                    >
+                      {{ role.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                    <span class="text-brand-slate">{{ role.userCount ?? 0 }} user(s)</span>
+                  </div>
+                </div>
+
+                <div class="mt-3">
+                  <p class="text-[11px] font-bold tracking-wider text-brand-slate uppercase">
+                    Assigned Permissions ({{
+                      role.permissionCodes.includes('*')
+                        ? 'All'
+                        : role.permissionCodes.length
+                    }})
+                  </p>
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    @if (role.permissionCodes.includes('*')) {
+                      <span class="rounded bg-brand-navy px-2.5 py-1 text-[11px] font-semibold text-white">
+                        * — Full Unrestricted System Access
+                      </span>
+                    } @else if (role.permissionCodes.length === 0) {
+                      <span class="text-xs text-brand-slate italic">No permissions assigned</span>
+                    } @else {
+                      @for (code of role.permissionCodes; track code) {
+                        <span
+                          class="rounded border border-brand-border bg-brand-surface px-2 py-0.5 text-[11px] font-medium text-brand-charcoal"
+                          [title]="permissionDescriptions().get(code) || code"
+                        >
+                          {{ code }}
+                        </span>
+                      }
+                    }
+                  </div>
+                </div>
+              </div>
+
+              @if (authService.isSuperAdmin()) {
+                <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-brand-border pt-3">
+                  <button
+                    type="button"
+                    (click)="openEditRoleModal(role)"
+                    class="rounded border border-brand-navy bg-brand-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-navy/90"
+                  >
+                    {{ role.name === 'SUPER_ADMIN' ? 'Edit Details' : 'Change Permissions' }}
+                  </button>
+                  @if (!role.isSystemRole) {
+                    <button
+                      type="button"
+                      (click)="confirmDeleteRole(role)"
+                      class="rounded border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+                    >
+                      Delete Role
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @case ('audit') {
+        <malla-data-table
+          [columns]="[
+            { key: 'action', label: 'Action' },
+            { key: 'resource', label: 'Resource' },
+            { key: 'user', label: 'Actor' },
+            { key: 'time', label: 'Timestamp' }
+          ]"
+          [empty]="rows().length === 0"
+        >
+          @for (log of rows(); track log['_id']) {
+            <tr>
+              <td class="px-4 py-3 font-semibold text-brand-navy">{{ log['action'] }}</td>
+              <td class="px-4 py-3 text-xs">{{ log['resource'] }}</td>
+              <td class="px-4 py-3 text-xs">{{ log['userEmail'] || 'System' }}</td>
+              <td class="px-4 py-3 text-xs text-brand-slate">{{ log['createdAt'] + '' | date: 'short' }}</td>
+            </tr>
+          }
+        </malla-data-table>
+      }
+
+      @case ('reports') {
+        <div class="rounded-lg border border-brand-border bg-white p-6">
+          <h2 class="font-display text-base font-bold text-brand-navy">
+            Operational Analytics Payload
+          </h2>
+          <pre class="mt-4 overflow-x-auto rounded bg-brand-surface p-4 text-xs text-brand-charcoal">{{ reportData() | json }}</pre>
+        </div>
+      }
+
+      @case ('settings') {
+        <malla-data-table
+          [columns]="[
+            { key: 'key', label: 'Setting Key' },
+            { key: 'cat', label: 'Category' },
+            { key: 'val', label: 'Value' }
+          ]"
+          [empty]="rows().length === 0"
+          emptyMessage="No custom system settings configured yet."
+        >
+          @for (s of rows(); track s['_id']) {
+            <tr>
+              <td class="px-4 py-3 font-semibold text-brand-navy">{{ s['key'] }}</td>
+              <td class="px-4 py-3 text-xs">{{ s['category'] }}</td>
+              <td class="px-4 py-3 text-xs">{{ s['value'] | json }}</td>
+            </tr>
+          }
+        </malla-data-table>
+      }
+    }
+  }
+
+  <!-- Add / Edit User Modal -->
+  <malla-modal
+    [open]="userModalOpen()"
+    [title]="editingUserId() ? 'Edit Staff User' : 'Add Staff User'"
+    (closed)="closeUserModal()"
+  >
+    <form (ngSubmit)="saveUser()" class="space-y-3 text-xs" novalidate>
+      @if (userFormError()) {
+        <div
+          class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          role="alert"
+        >
+          {{ userFormError() }}
+        </div>
+      }
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">First Name *</label>
+          <input
+            name="firstName"
+            [(ngModel)]="userForm.firstName"
+            placeholder="First Name"
+            class="w-full rounded border px-3 py-2 text-sm focus:outline-none"
+            [class.border-red-500]="userFormSubmitted() && getUserFieldErrors()['firstName']"
+            [class.border-brand-border]="!(userFormSubmitted() && getUserFieldErrors()['firstName'])"
+          />
+          @if (userFormSubmitted() && getUserFieldErrors()['firstName']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getUserFieldErrors()['firstName'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Last Name *</label>
+          <input
+            name="lastName"
+            [(ngModel)]="userForm.lastName"
+            placeholder="Last Name"
+            class="w-full rounded border px-3 py-2 text-sm focus:outline-none"
+            [class.border-red-500]="userFormSubmitted() && getUserFieldErrors()['lastName']"
+            [class.border-brand-border]="!(userFormSubmitted() && getUserFieldErrors()['lastName'])"
+          />
+          @if (userFormSubmitted() && getUserFieldErrors()['lastName']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getUserFieldErrors()['lastName'] }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Email Address *</label>
+          <input
+            name="email"
+            type="email"
+            [(ngModel)]="userForm.email"
+            placeholder="staff@mallandt.com"
+            class="w-full rounded border px-3 py-2 text-sm focus:outline-none"
+            [class.border-red-500]="userFormSubmitted() && getUserFieldErrors()['email']"
+            [class.border-brand-border]="!(userFormSubmitted() && getUserFieldErrors()['email'])"
+          />
+          @if (userFormSubmitted() && getUserFieldErrors()['email']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getUserFieldErrors()['email'] }}
+            </p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Phone</label>
+          <input
+            name="phone"
+            [(ngModel)]="userForm.phone"
+            placeholder="+91 98765 43210"
+            class="w-full rounded border px-3 py-2 text-sm focus:outline-none"
+            [class.border-red-500]="userFormSubmitted() && getUserFieldErrors()['phone']"
+            [class.border-brand-border]="!(userFormSubmitted() && getUserFieldErrors()['phone'])"
+          />
+          @if (userFormSubmitted() && getUserFieldErrors()['phone']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getUserFieldErrors()['phone'] }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">
+            {{ editingUserId() ? 'New Password (optional)' : 'Password *' }}
+          </label>
+          <div class="relative">
+            <input
+              name="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              [(ngModel)]="userForm.password"
+              [placeholder]="editingUserId() ? 'Leave blank to keep current' : 'Min 10 chars, Aa1@'"
+              class="w-full rounded border px-3 py-2 pr-14 text-sm focus:outline-none"
+              [class.border-red-500]="userFormSubmitted() && getUserFieldErrors()['password']"
+              [class.border-brand-border]="!(userFormSubmitted() && getUserFieldErrors()['password'])"
+            />
+            <button
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              class="absolute inset-y-0 right-2 text-[11px] font-semibold text-brand-navy hover:text-brand-orange"
+            >
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          @if (userFormSubmitted() && getUserFieldErrors()['password']) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getUserFieldErrors()['password'] }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">
+            {{ editingUserId() ? 'Confirm New Password' : 'Confirm Password *' }}
+          </label>
+          <div class="relative">
+            <input
+              name="confirmPassword"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
+              [(ngModel)]="userForm.confirmPassword"
+              placeholder="Re-enter password"
+              class="w-full rounded border px-3 py-2 pr-14 text-sm focus:outline-none"
+              [class.border-red-500]="
+                (userFormSubmitted() || userForm.confirmPassword.length > 0) &&
+                getUserFieldErrors()['confirmPassword']
+              "
+              [class.border-brand-border]="
+                !(
+                  (userFormSubmitted() || userForm.confirmPassword.length > 0) &&
+                  getUserFieldErrors()['confirmPassword']
+                )
+              "
+            />
+            <button
+              type="button"
+              (click)="showConfirmPassword.set(!showConfirmPassword())"
+              class="absolute inset-y-0 right-2 text-[11px] font-semibold text-brand-navy hover:text-brand-orange"
+            >
+              {{ showConfirmPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          @if (
+            (userFormSubmitted() || userForm.confirmPassword.length > 0) &&
+            getUserFieldErrors()['confirmPassword']
+          ) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">
+              {{ getUserFieldErrors()['confirmPassword'] }}
+            </p>
+          }
+        </div>
+      </div>
+
+      @if (!editingUserId() || userForm.password.length > 0 || userForm.confirmPassword.length > 0) {
+        <div class="rounded border border-brand-border bg-brand-surface p-2.5">
+          <p class="mb-1.5 text-[10px] font-bold tracking-wider text-brand-navy uppercase">
+            Password Requirements
+          </p>
+          <div class="grid gap-1 sm:grid-cols-2">
+            @for (rule of passwordChecks(); track rule.label) {
+              <p
+                class="flex items-center gap-1.5 text-[11px]"
+                [class.text-emerald-700]="rule.valid"
+                [class.font-semibold]="rule.valid"
+                [class.text-red-600]="!rule.valid && (userFormSubmitted() || userForm.password.length > 0)"
+                [class.text-brand-slate]="!rule.valid && !userFormSubmitted() && userForm.password.length === 0"
+              >
+                <span>{{ rule.valid ? '✓' : '○' }}</span>
+                <span>{{ rule.label }}</span>
+              </p>
+            }
+          </div>
+        </div>
+      }
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Account Status</label>
+        <select
+          name="status"
+          [(ngModel)]="userForm.status"
+          class="w-full rounded border border-brand-border bg-white px-3 py-2 text-sm"
+        >
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="INACTIVE">INACTIVE</option>
+          <option value="SUSPENDED">SUSPENDED</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="mb-1.5 block font-semibold text-brand-navy">Assigned Roles *</label>
+        <div
+          class="space-y-1.5 rounded border bg-brand-surface p-3"
+          [class.border-red-500]="userFormSubmitted() && getUserFieldErrors()['roleIds']"
+          [class.border-brand-border]="!(userFormSubmitted() && getUserFieldErrors()['roleIds'])"
+        >
+          @for (role of assignableRoles(); track role._id) {
+            <label class="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                [checked]="userForm.roleIds.includes(role._id)"
+                (change)="toggleUserRole(role._id)"
+                class="mt-0.5"
+              />
+              <span>
+                <span class="block font-semibold text-brand-navy">
+                  {{ role.displayName }} ({{ role.name }})
+                </span>
+                @if (role.description) {
+                  <span class="block text-[11px] text-brand-slate">{{ role.description }}</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+        @if (userFormSubmitted() && getUserFieldErrors()['roleIds']) {
+          <p class="mt-1 text-[11px] font-medium text-red-600">
+            {{ getUserFieldErrors()['roleIds'] }}
+          </p>
+        }
+      </div>
+
+      @if (permissionGroups().length > 0) {
+        <div class="rounded border border-brand-border bg-white p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold text-brand-navy">
+              Permissions for Selected Role(s)
+              @if (userForm.roleIds.length > 0 && !hasSelectedWildcardRole()) {
+                <span class="font-normal text-brand-slate">
+                  ({{ getCheckedRolePermissionCount() }} / {{ getSelectedRolePermissionCount() }}
+                  checked)
+                </span>
+              }
+            </span>
+            @if (getRolePermissionGroups().length > 0) {
+              <div class="flex items-center gap-3 text-[11px]">
+                <button
+                  type="button"
+                  (click)="setAllRolePermissionsChecked(true)"
+                  class="font-semibold text-brand-navy hover:underline"
+                >
+                  Check All
+                </button>
+                <button
+                  type="button"
+                  (click)="setAllRolePermissionsChecked(false)"
+                  class="font-semibold text-red-700 hover:underline"
+                >
+                  Uncheck All
+                </button>
+              </div>
+            }
+          </div>
+
+          @if (userForm.roleIds.length === 0) {
+            <p class="mt-2 rounded bg-brand-surface p-2.5 text-[11px] text-brand-slate">
+              Select one or more roles above to load that role's permissions. All permissions of the
+              selected role are checked by default and can be checked or unchecked here.
+            </p>
+          } @else if (hasSelectedWildcardRole()) {
+            <p class="mt-2 rounded bg-brand-navy/5 p-2 text-[11px] text-brand-navy">
+              <strong>SUPER_ADMIN</strong> role grants unrestricted access (<code>*</code>) to all
+              permissions.
+            </p>
+          } @else {
+            <p class="mt-1 text-[11px] text-brand-slate">
+              All permissions of the selected role(s) are checked by default. Uncheck any permission
+              you want to block for this user.
+            </p>
+
+            <div class="mt-3 max-h-52 space-y-3 overflow-y-auto pr-1">
+              @for (grp of getRolePermissionGroups(); track grp.module) {
+                <div>
+                  <p class="text-[10px] font-bold tracking-wider text-brand-orange uppercase">
+                    {{ grp.label }}
+                  </p>
+                  <div class="mt-1 grid gap-1.5 sm:grid-cols-2">
+                    @for (perm of grp.items; track perm.code) {
+                      <label class="flex cursor-pointer items-center justify-between gap-1.5 rounded border border-brand-border/60 px-2 py-1 text-[11px] hover:bg-brand-surface">
+                        <span class="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            [checked]="isUserEffectivePermissionChecked(perm.code)"
+                            (change)="toggleUserEffectivePermission(perm.code)"
+                          />
+                          <span>{{ perm.code }}</span>
+                        </span>
+                        @if (userPermissionSource(perm.code) === 'REVOKED') {
+                          <span class="rounded bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700">
+                            Blocked
+                          </span>
+                        } @else {
+                          <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">
+                            Allowed
+                          </span>
+                        }
+                      </label>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (getExtraPermissionGroups().length > 0 && !hasSelectedWildcardRole()) {
+            <details
+              [open]="userForm.directPermissions.length > 0"
+              class="mt-3 border-t border-brand-border pt-2.5"
+            >
+              <summary class="cursor-pointer text-[11px] font-semibold text-brand-navy">
+                Optional: Extra Permissions Outside Selected Role(s) ({{
+                  userForm.directPermissions.length
+                }}
+                selected)
+              </summary>
+              <div class="mt-2 max-h-40 space-y-2.5 overflow-y-auto pr-1">
+                @for (grp of getExtraPermissionGroups(); track grp.module) {
+                  <div>
+                    <p class="text-[10px] font-bold tracking-wider text-brand-orange uppercase">
+                      {{ grp.label }}
+                    </p>
+                    <div class="mt-1 grid gap-1 sm:grid-cols-2">
+                      @for (perm of grp.items; track perm.code) {
+                        <label class="flex cursor-pointer items-center justify-between gap-1.5 rounded border border-brand-border/60 px-2 py-1 text-[11px] hover:bg-brand-surface">
+                          <span class="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              [checked]="isUserEffectivePermissionChecked(perm.code)"
+                              (change)="toggleUserEffectivePermission(perm.code)"
+                            />
+                            <span>{{ perm.code }}</span>
+                          </span>
+                          @if (userPermissionSource(perm.code) === 'DIRECT') {
+                            <span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
+                              Extra
+                            </span>
+                          }
+                        </label>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </details>
+          }
+        </div>
+      }
+
+      <div class="flex justify-end gap-2 pt-3">
+        <button
+          type="button"
+          (click)="closeUserModal()"
+          class="rounded border border-brand-border px-4 py-2 text-xs font-semibold text-brand-charcoal hover:bg-brand-surface"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="userSaving()"
+          class="rounded bg-brand-orange px-5 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover disabled:opacity-50"
+        >
+          {{ userSaving() ? 'Saving...' : editingUserId() ? 'Save User' : 'Create User' }}
+        </button>
+      </div>
+    </form>
+  </malla-modal>
+
+  <!-- Create / Edit Role & Permissions Modal (Super Admin) -->
+  <malla-modal
+    [open]="roleModalOpen()"
+    [title]="editingRole() ? 'Edit Role: ' + editingRole()!.displayName : 'Create Custom Role'"
+    (closed)="closeRoleModal()"
+  >
+    <form (ngSubmit)="saveRole()" class="space-y-3 text-xs" novalidate>
+      @if (roleFormError()) {
+        <div
+          class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          role="alert"
+        >
+          {{ roleFormError() }}
+        </div>
+      }
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Role Key *</label>
+          <input
+            name="roleName"
+            [(ngModel)]="roleForm.name"
+            [disabled]="!!editingRole()"
+            placeholder="e.g. QUALITY_AUDITOR"
+            class="w-full rounded border px-3 py-2 text-sm uppercase disabled:bg-brand-surface disabled:text-brand-slate"
+            [class.border-red-500]="roleFormSubmitted() && !editingRole() && !roleForm.name.trim()"
+            [class.border-brand-border]="!(roleFormSubmitted() && !editingRole() && !roleForm.name.trim())"
+          />
+          @if (roleFormSubmitted() && !editingRole() && !roleForm.name.trim()) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">Role key is required.</p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block font-semibold text-brand-navy">Display Name *</label>
+          <input
+            name="displayName"
+            [(ngModel)]="roleForm.displayName"
+            placeholder="e.g. Quality Auditor"
+            class="w-full rounded border px-3 py-2 text-sm"
+            [class.border-red-500]="roleFormSubmitted() && !roleForm.displayName.trim()"
+            [class.border-brand-border]="!(roleFormSubmitted() && !roleForm.displayName.trim())"
+          />
+          @if (roleFormSubmitted() && !roleForm.displayName.trim()) {
+            <p class="mt-1 text-[11px] font-medium text-red-600">Display name is required.</p>
+          }
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block font-semibold text-brand-navy">Description</label>
+        <input
+          name="description"
+          [(ngModel)]="roleForm.description"
+          placeholder="Summary of responsibilities for this role..."
+          class="w-full rounded border border-brand-border px-3 py-2 text-sm"
+        />
+      </div>
+
+      @if (editingRole() && editingRole()!.name !== 'SUPER_ADMIN') {
+        <label class="flex items-center gap-2 font-semibold text-brand-navy">
+          <input name="roleActive" type="checkbox" [(ngModel)]="roleForm.isActive" />
+          Role Active
+        </label>
+      }
+
+      @if (editingRole()?.name === 'SUPER_ADMIN') {
+        <div class="rounded border border-brand-navy/20 bg-brand-navy/5 p-3 text-xs text-brand-navy">
+          <strong>Protected System Role:</strong> <code>SUPER_ADMIN</code> always retains
+          <code>*</code> (full permissions across all modules) and cannot be restricted or
+          deactivated.
+        </div>
+      } @else {
+        <div>
+          <div class="mb-1.5 flex items-center justify-between">
+            <span class="font-semibold text-brand-navy">
+              Role Permissions ({{ roleForm.permissionCodes.length }} selected)
+            </span>
+          </div>
+          <div class="max-h-72 space-y-3 overflow-y-auto rounded border border-brand-border bg-brand-surface p-3">
+            @for (grp of permissionGroups(); track grp.module) {
+              <div class="rounded border border-brand-border bg-white p-2.5">
+                <div class="flex items-center justify-between border-b border-brand-border pb-1.5">
+                  <span class="text-[11px] font-bold tracking-wider text-brand-navy uppercase">
+                    {{ grp.label }}
+                  </span>
+                  <button
+                    type="button"
+                    (click)="toggleModulePermissions(grp.items)"
+                    class="text-[11px] font-semibold text-brand-orange hover:underline"
+                  >
+                    {{ isModuleFullySelected(grp.items) ? 'Clear All' : 'Select All' }}
+                  </button>
+                </div>
+                <div class="mt-2 space-y-1.5">
+                  @for (perm of grp.items; track perm.code) {
+                    <label class="flex cursor-pointer items-start gap-2">
+                      <input
+                        type="checkbox"
+                        [checked]="roleForm.permissionCodes.includes(perm.code)"
+                        (change)="toggleRolePermission(perm.code)"
+                        class="mt-0.5"
+                      />
+                      <span>
+                        <span class="font-semibold text-brand-charcoal">{{ perm.code }}</span>
+                        @if (perm.description) {
+                          <span class="block text-[11px] text-brand-slate">
+                            {{ perm.description }}
+                          </span>
+                        }
+                      </span>
+                    </label>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="flex justify-end gap-2 pt-3">
+        <button
+          type="button"
+          (click)="closeRoleModal()"
+          class="rounded border border-brand-border px-4 py-2 text-xs font-semibold text-brand-charcoal hover:bg-brand-surface"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="roleSaving()"
+          class="rounded bg-brand-orange px-5 py-2 text-xs font-semibold text-white hover:bg-brand-orange-hover disabled:opacity-50"
+        >
+          {{ roleSaving() ? 'Saving...' : editingRole() ? 'Save Permissions' : 'Create Role' }}
+        </button>
+      </div>
+    </form>
+  </malla-modal>
+
+  <malla-confirmation-dialog
+    [open]="!!deletingUser()"
+    title="Delete Staff User"
+    [message]="
+      'Are you sure you want to deactivate and remove ' +
+      (deletingUser()?.firstName ?? '') +
+      ' ' +
+      (deletingUser()?.lastName ?? '') +
+      ' (' +
+      (deletingUser()?.email ?? '') +
+      ')?'
+    "
+    confirmLabel="Delete User"
+    (confirmed)="executeDeleteUser()"
+    (cancelled)="deletingUser.set(null)"
+  />
+
+  <malla-confirmation-dialog
+    [open]="!!deletingRole()"
+    title="Delete Custom Role"
+    [message]="
+      'Are you sure you want to delete custom role ' +
+      (deletingRole()?.displayName ?? '') +
+      ' (' +
+      (deletingRole()?.name ?? '') +
+      ')?'
+    "
+    confirmLabel="Delete Role"
+    (confirmed)="executeDeleteRole()"
+    (cancelled)="deletingRole.set(null)"
+  />
+</div>

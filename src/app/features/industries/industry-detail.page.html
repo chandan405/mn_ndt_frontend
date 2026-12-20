@@ -1,0 +1,80 @@
+@if (loading()) {
+  <malla-loading-indicator label="Loading industry capabilities..." />
+} @else if (!industry()) {
+  <div class="mx-auto max-w-3xl px-4 py-20 text-center">
+    <h1 class="font-display text-2xl font-bold text-brand-navy">Industry Not Found</h1>
+    <a
+      routerLink="/industries"
+      class="mt-5 inline-block rounded bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white"
+    >
+      Back to Industries
+    </a>
+  </div>
+} @else {
+  <malla-hero
+    eyebrow="Industry Inspection Solutions"
+    [title]="industry()!.name"
+    [subtitle]="industry()!.shortDescription"
+    [backgroundImageUrl]="
+      industry()!.heroImageUrl ? resolveUrl(industry()!.heroImageUrl) : '/images/1-IMG-1-.webp'
+    "
+  />
+
+  <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div class="grid gap-10 lg:grid-cols-3">
+      <div class="lg:col-span-2 space-y-6">
+        <div class="rounded-lg border border-brand-border bg-white p-8">
+          <h2 class="font-display text-xl font-bold text-brand-navy">Sector Overview</h2>
+          <p class="mt-3 text-sm leading-relaxed text-brand-charcoal">
+            {{ industry()!.overview }}
+          </p>
+
+          @if (industry()!.clarificationNote) {
+            <div class="mt-4 rounded border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+              {{ industry()!.clarificationNote }}
+            </div>
+          }
+
+          <div class="mt-6 grid gap-6 sm:grid-cols-2">
+            <div>
+              <h3 class="text-xs font-bold text-brand-orange uppercase">
+                Inspection Requirements
+              </h3>
+              <ul class="mt-3 space-y-2 text-sm text-brand-charcoal">
+                @for (req of industry()!.inspectionRequirements; track req) {
+                  <li class="flex items-start gap-2">
+                    <span class="font-bold text-brand-orange">•</span>
+                    <span>{{ req }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold text-brand-navy uppercase">
+                Verified Capabilities
+              </h3>
+              <ul class="mt-3 space-y-2 text-sm text-brand-charcoal">
+                @for (cap of industry()!.verifiedCapabilities; track cap) {
+                  <li class="flex items-start gap-2">
+                    <span class="font-bold text-brand-navy">✓</span>
+                    <span>{{ cap }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="rounded-lg border border-brand-border bg-brand-surface p-6">
+        <h3 class="font-display text-lg font-bold text-brand-navy">
+          Request Sector Inspection Quote
+        </h3>
+        <p class="mt-1 mb-4 text-xs text-brand-slate">
+          Specify asset types, standards, and target mobilization window.
+        </p>
+        <malla-enquiry-form source="SERVICE_PAGE" />
+      </aside>
+    </div>
+  </div>
+}
