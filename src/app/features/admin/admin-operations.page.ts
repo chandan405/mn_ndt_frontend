@@ -6,6 +6,7 @@ import { catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AdminApiService } from '../../core/services/admin-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { resolveMediaUrl } from '../../core/utils/media-url.util';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog.component';
 import { DataTableComponent } from '../../shared/components/data-table.component';
 import { LoadingIndicatorComponent } from '../../shared/components/loading-indicator.component';
@@ -154,7 +155,7 @@ export class AdminOperationsPage implements OnInit {
 
   protected heading(): string {
     const map: Record<OpsSection, string> = {
-      media: 'Media Library (S3 Presigned)',
+      media: 'Media Library',
       reports: 'CRM & Training Reports',
       users: 'User Management',
       roles: 'Roles & Permissions (RBAC)',
@@ -669,19 +670,24 @@ export class AdminOperationsPage implements OnInit {
     });
   }
 
+  protected mediaUrl(url: unknown): string {
+    return resolveMediaUrl(typeof url === 'string' ? url : '');
+  }
+
   protected uploadAsset(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
-    this.adminApi
-      .presignMedia({
-        originalName: file.name,
-        mimeType: file.type || 'image/png',
-        sizeBytes: file.size,
-        category: 'SERVICE',
-      })
-      .subscribe(() => {
-        this.toast.success('Presigned Upload Ready', file.name);
+    this.adminApi.uploadMediaDirect(file, 'SERVICE').subscribe({
+      next: () => {
+        input.value = '';
+        this.toast.success('Media Uploaded', file.name);
         this.load('media');
-      });
+      },
+      error: (err: { error?: { message?: string } }) => {
+        input.value = '';
+        this.toast.error('Upload Failed', err.error?.message ?? 'Could not upload media asset.');
+      },
+    });
   }
 }

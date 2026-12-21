@@ -34,8 +34,10 @@
       @case ('media') {
         <malla-data-table
           [columns]="[
+            { key: 'preview', label: 'Preview' },
             { key: 'name', label: 'Original File' },
             { key: 'cat', label: 'Category' },
+            { key: 'provider', label: 'Storage' },
             { key: 'mime', label: 'MIME Type' },
             { key: 'scan', label: 'Scan Status' }
           ]"
@@ -43,8 +45,22 @@
         >
           @for (item of rows(); track item['_id']) {
             <tr>
+              <td class="px-4 py-2">
+                @if (mediaUrl(item['url'])) {
+                  <a [href]="mediaUrl(item['url'])" target="_blank" rel="noopener">
+                    <img
+                      [src]="mediaUrl(item['url'])"
+                      [alt]="item['originalName']"
+                      class="h-10 w-14 rounded border border-brand-border object-cover"
+                    />
+                  </a>
+                } @else {
+                  <span class="text-xs text-brand-slate">—</span>
+                }
+              </td>
               <td class="px-4 py-3 font-medium text-brand-navy">{{ item['originalName'] }}</td>
               <td class="px-4 py-3 text-xs">{{ item['category'] }}</td>
+              <td class="px-4 py-3 text-xs">{{ item['storageProvider'] || 'S3' }}</td>
               <td class="px-4 py-3 text-xs text-brand-slate">{{ item['mimeType'] }}</td>
               <td class="px-4 py-3 text-xs">{{ item['scanStatus'] }}</td>
             </tr>
